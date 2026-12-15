@@ -936,12 +936,12 @@
         {
           "src": "files/mentee-project-0.1.2/mentee-project-skill.md",
           "dest": "skills/mentee-project/mentee-project-skill.md",
-          "sha256": "e38889b5c03487b1ebc2f39b17d23a987ea2937c4730bca4427941f5e8cb5af2"
+          "sha256": "307532653c98830d12300cf94e7b2c591fd223677496132bb6f0372ecdaadbbd"
         },
         {
           "src": "files/mentee-project-0.1.2/project.py",
           "dest": "skills/mentee-project/project.py",
-          "sha256": "980e9c6c9d9f711d9c472f524b8a3804056e95d88b338f6f5f6b807bc83f3e84"
+          "sha256": "53491df80556106613828017851c339e007f3a622f8e425dfefa49e717468c9e"
         },
         {
           "src": "files/mentee-project-0.1.2/prompts/mentee-project-confines-prompt.md",

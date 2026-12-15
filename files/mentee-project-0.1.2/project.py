@@ -50,6 +50,7 @@ TOKEN_FILE = os.path.join(BRAIN, "PF App API.txt")   # presence only
 AGENT = "mentee-project"
 
 STEPS = ["purpose", "interviews", "confines", "outfitter"]
+STEP_FOR = {"purpose": "review", "interviews": "do", "confines": "review", "outfitter": "decide"}
 STEP_TEXT = {
     "purpose": "Purpose: draft what the project is for, then run the purpose check",
     "interviews": "Interviews: plan who to talk to and file one task per conversation",
@@ -102,6 +103,18 @@ def key_for(slug, *parts):
 def env():
     e = dict(os.environ, BRAIN_ROOT=BRAIN, PYTHONIOENCODING="utf-8")
     return e
+
+
+def owner_me():
+    for rel in ("viewer/settings.json", "skills/brain-viewer/viewer-settings.json"):
+        try:
+            with open(os.path.join(BRAIN, rel), encoding="utf-8-sig") as f:
+                name = str(json.load(f).get("owner") or "").strip()
+            if name:
+                return "@" + name.lstrip("@")
+        except (OSError, ValueError):
+            continue
+    return "@me"
 
 
 def run(script, args):
@@ -226,7 +239,7 @@ def cmd_start(a):
     run(TASKS_PY, ["init", "--project", slug, "--name", name, "--agent", AGENT])
     ids = {}
     for s in STEPS:
-        out = tasks("add", "--file", rel_ledger(slug), "--owner", "@me", "--milestone", "Framework", "--new-milestone",
+        out = tasks("add", "--file", rel_ledger(slug), "--owner", owner_me(), "--for", STEP_FOR[s], "--milestone", "Framework", "--new-milestone",
                     "--text", STEP_TEXT[s], "--key", key_for(slug, s), "--tag", "step",
                     "--link", STEP_PROMPT[s])
         ids[s] = out.split()[0]
@@ -278,7 +291,7 @@ def cmd_conversation(a):
     k = key_for(slug, "conv", who)
     if items_by_key(slug, k):
         raise Fail("a conversation task for %r already exists" % who)
-    out = tasks("add", "--file", rel_ledger(slug), "--owner", "@me", "--milestone", "Conversations", "--new-milestone",
+    out = tasks("add", "--file", rel_ledger(slug), "--owner", owner_me(), "--for", "do", "--milestone", "Conversations", "--new-milestone",
                 "--text", "Talk to %s, record it, save the transcript to transcripts/" % who,
                 "--key", k, "--tag", "conversation")
     print(out)
@@ -307,6 +320,8 @@ def cmd_ask(a):
     if not re.match(r"^@?[\w.-]+$", to):
         raise Fail("--to is one @name or role (@principal, @daily-user, @it, @tester, @person)")
     args = ["ask", "--file", rel_ledger(slug), "--from", "@claude", "--to", to, "--text", a.text]
+    if a.category:
+        args += ["--for", a.category]
     if a.step:
         args += ["--tag", "step-%s" % a.step]
     out = tasks(*args)
@@ -347,6 +362,7 @@ def main(argv=None):
     p = sub.add_parser("landed"); p.add_argument("slug"); p.add_argument("--who", required=True); p.add_argument("--transcript", required=True)
     p = sub.add_parser("ask"); p.add_argument("slug"); p.add_argument("--to", required=True); p.add_argument("--text", required=True)
     p.add_argument("--step", choices=STEPS)
+    p.add_argument("--for", dest="category", choices=["review", "decide"])
     p = sub.add_parser("log"); p.add_argument("slug"); p.add_argument("step", choices=STEPS)
     p.add_argument("--text", required=True); p.add_argument("--action", default="MODIFIED", choices=["CREATED", "MODIFIED"])
     a = ap.parse_args(argv)

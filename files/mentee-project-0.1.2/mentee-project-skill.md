@@ -47,7 +47,7 @@ Every step runs the same way:
 | Step | Prompt | Result file | Finished when |
 |---|---|---|---|
 | purpose | `prompts/mentee-project-purpose-prompt.md` | `<slug>-purpose.md` | the feedback is written. PASS or ITERATE both finish the step: ITERATE gaps become interview questions. Re-run it when the owner revises the purpose (`finish` again logs it as a re-run). |
-| interviews | `prompts/mentee-project-interviews-prompt.md` | `<slug>-interview-plan.md` | the plan is written AND each planned conversation is on the ledger: `project.py conversation <slug> --who "<Name> (<role>)"` per conversation. A role with no named person becomes a task: `tasks.py add --file projects/<slug>/<slug>-tasks.md --owner @me --text "Find out who owns <role>" --agent mentee-project`. |
+| interviews | `prompts/mentee-project-interviews-prompt.md` | `<slug>-interview-plan.md` | the plan is written AND each planned conversation is on the ledger: `project.py conversation <slug> --who "<Name> (<role>)"` per conversation. A role with no named person becomes a task: `tasks.py add --file projects/<slug>/<slug>-tasks.md --owner @me --for do --text "Find out who owns <role>" --agent mentee-project`. |
 | confines | `prompts/mentee-project-confines-prompt.md` | `<slug>-constraint-register.md` | the register is written with every planned conversation landed. Until then, write it with what has landed and finish with `--partial`; re-run it each time a transcript lands. Its follow-ups go out as `ask` questions to the holders. |
 | outfitter | `prompts/mentee-project-outfitter-prompt.md` | `<slug>-stack.md` | the recommendation is written past the prompt's gate. If the gate refuses, write nothing to the result file, report the refusal with `project.py log <slug> outfitter --text "refused at the gate, <n> of <m> conversations landed"`, and tell the owner which conversations are missing. A forced early run is written stamped DRAFT and finished with `--partial`. |
 
@@ -75,3 +75,5 @@ The four steps are the start. As the project grows, its folder is where everythi
 ## The report line
 
 Each write records the project and step locally in `context/log.md` through `log.py`. For a run that changed nothing on the ledger, use `project.py log`. The project tool sends no report to the program.
+
+Use the current task tool. For a question to the owner, add --for decide or --for review to project.py ask. Questions to project roles do not require a category.

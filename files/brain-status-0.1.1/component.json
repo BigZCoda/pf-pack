@@ -1,0 +1,10 @@
+{
+  "component": "brain-status",
+  "version": "0.1.1",
+  "releasedAt": "2026-12-14",
+  "installRoot": "skills/brain-status",
+  "requires": [
+    "brain-log"
+  ],
+  "note": "Install or update with python skills/update/install-component.py brain-status."
+}

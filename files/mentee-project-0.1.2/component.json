@@ -1,0 +1,11 @@
+{
+  "component": "mentee-project",
+  "version": "0.1.2",
+  "releasedAt": "2026-12-14",
+  "installRoot": "skills/mentee-project",
+  "requires": [
+    "brain-tasks",
+    "brain-log"
+  ],
+  "note": "Install or update with python skills/update/install-component.py mentee-project."
+}

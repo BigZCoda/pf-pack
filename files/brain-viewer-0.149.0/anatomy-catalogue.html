@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anatomy</title>
+<link rel="stylesheet" href="/static/viewer-tokens.css">
+<link rel="icon" type="image/png" href="/static/sun-favicon.png">
+<style>
+  /* layout only; every color and font comes from viewer-tokens.css */
+  body { min-height: 100vh; }
+  main { padding: 18px 34px 70px; max-width: 1240px; }
+  .sumline { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: baseline; }
+  .sumline .ok { color: var(--done, #2e6b3a); }
+  .sumline .bad { color: var(--accent); font-weight: 600; }
+  details.findings { margin: 0 0 14px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--rule-soft); border-left: 3px solid var(--accent); border-radius: var(--radius); }
+  details.findings summary { cursor: pointer; }
+  details.findings li { margin: 3px 0; font-size: 13.5px; }
+  .views { display: inline-flex; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+  .views button { font: inherit; font-size: 13px; padding: 4px 14px; border: 0; background: var(--surface); color: var(--ink-soft); cursor: pointer; }
+  .views button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+  h2.sec { font-family: var(--font-display); font-weight: 400; font-size: 24px; margin: 22px 0 10px; display: flex; gap: 12px; align-items: baseline; }
+  h2.sec .meta { font-family: var(--font-ui); font-size: 13px; }
+  .kgrid { columns: 2; column-gap: 16px; }
+  /* 0.137.0 (the 11/26 look: in the detailed view the left column ended about 2,800 px above the Person card): the
+     detailed view lays the kinds one under another */
+  body.detailed .kgrid { columns: 1; }
+  /* 0.137.0: the find box and the list tools (BV.listTools, the piece Replies uses), above the kinds */
+  .findrow { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; margin: 4px 0 4px; }
+  .findrow input[type=search] { flex: 0 1 320px; font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+  .findrow .tools { flex: 1 1 auto; }
+  .kgrid > article.kind { break-inside: avoid; margin: 0 0 16px; }
+  article.kind { background: var(--surface); border: 1px solid var(--rule-soft); border-radius: var(--radius); padding: 14px 18px 12px; }
+  article.kind h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 21px; font-weight: 400; }
+  article.kind > p.means { margin: 0 0 10px; color: var(--ink); font-size: 14.5px; }
+  dl.kdl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 13.5px; }
+  dl.kdl dt { font-family: var(--font-ui); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+  dl.kdl dd { margin: 0; color: var(--ink-soft); }
+  dl.kdl dd .part { white-space: nowrap; }
+  .filelink { cursor: pointer; color: var(--accent); border-bottom: 1px dotted var(--accent); }
+  a.pg { color: var(--accent); text-underline-offset: 3px; }
+  code.cmd { font-family: var(--font-mono); font-size: 12px; background: var(--paper, transparent); border: 1px solid var(--rule-soft); border-radius: 3px; padding: 1px 5px; overflow-wrap: anywhere; }
+  .detail { display: none; }
+  body.detailed .detail { display: block; }
+  body.detailed dl.kdl .detail { display: contents; }
+  dl.parts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 6px 0 0; font-size: 13px; }
+  dl.parts dt { font-family: var(--font-mono); font-size: 12px; color: var(--facet, #7a5a12); }
+  dl.parts dd { margin: 0; color: var(--ink-soft); }
+  .fillbox { margin: 10px 0 0; border-top: 1px solid var(--rule-soft); padding-top: 8px; }
+  .fillbox h4, article.kind h4 { margin: 10px 0 4px; font-family: var(--font-ui); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .piece { margin: 6px 0 8px; padding-left: 10px; border-left: 2px solid var(--rule-soft); font-size: 13px; }
+  .piece .pn { font-weight: 700; color: var(--ink); }
+  .piece .pm { color: var(--ink-soft); }
+  .piece dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 1px 10px; margin: 3px 0 0; }
+  .piece dt { color: var(--muted); font-size: 12px; }
+  .piece dd { margin: 0; color: var(--ink-soft); }
+  /* 0.137.0, the second pass (the 11/27 look: the detailed view showed commands with their flags): a kind's command and
+     the file its parts are kept in sit in a closed fold, for the agent who makes one */
+  details.foragent { margin: 10px 0 0; font-size: 13px; }
+  details.foragent > summary { cursor: pointer; color: var(--muted); }
+  body.detailed details.foragent { display: block; }
+  .later { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); font-style: italic; }
+  ul.plist { list-style: none; margin: 0; padding: 0; }
+  ul.plist > li { padding: 10px 0; border-top: 1px solid var(--rule-soft); }
+  ul.plist .pt { font-family: var(--font-display); font-size: 18px; }
+  ul.plist .pt a { color: var(--ink); text-decoration: none; }
+  ul.plist .pt a:hover { color: var(--accent); text-decoration: underline; }
+  ul.plist .pmeans { margin: 2px 0 4px; font-size: 13.5px; color: var(--ink-soft); max-width: 90ch; }
+  ul.plist .pieces { font-size: 13px; color: var(--muted); }
+  details.todo { margin-top: 10px; }
+  details.todo summary { cursor: pointer; font-family: var(--font-display); font-size: 16px; }
+  details.todo .tl { display: flex; gap: 6px 10px; flex-wrap: wrap; margin: 8px 0 0; font-size: 13px; }
+  section.agents p { margin: 4px 0; font-size: 13.5px; color: var(--ink-soft); }
+  .none { color: var(--muted); font-style: italic; }
+  /* 0.136.0: Arrange a card, its own band near the top (the 11/25 review: the editor sat far down the page, with no card
+     to see a change on). The editor at the left, the preview beside it; every word in sentence case. */
+  details.arrange { scroll-margin-top: 86px; margin: 4px 0 18px; padding: 2px 16px 12px; background: var(--surface); border: 1px solid var(--rule-soft); border-radius: var(--radius); }
+  details.arrange > summary { cursor: pointer; list-style: none; }
+  details.arrange > summary::-webkit-details-marker { display: none; }
+  details.arrange > summary h2.sec { margin: 10px 0 8px; }
+  details.arrange > summary h2.sec::before { content: "\25B8"; font-size: 15px; color: var(--muted); }
+  details.arrange[open] > summary h2.sec::before { content: "\25BE"; }
+  .atabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 12px; }
+  .atabs button { font: inherit; font-size: 13.5px; padding: 4px 13px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); color: var(--ink-soft); cursor: pointer; }
+  .atabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  .agrid { display: grid; grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .aedit p.about { margin: 0 0 6px; font-size: 13.5px; color: var(--ink-soft); }
+  .aedit h4.col { margin: 12px 0 2px; font-family: var(--font-ui); font-size: 13.5px; font-weight: 600; color: var(--ink); letter-spacing: 0; text-transform: none; }
+  .aedit ol { list-style: none; margin: 2px 0 6px; padding: 0; }
+  .aedit li { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 5px 0; border-top: 1px dotted var(--rule-soft); font-size: 13.5px; }
+  .aedit li .opts { grid-column: 2; display: flex; gap: 4px 12px; flex-wrap: wrap; }
+  .aedit li.off .bn { color: var(--muted); text-decoration: line-through; }
+  /* 0.137.0: a row is dragged to move it, as the home board's widgets are; the arrows stay for the keyboard */
+  .aedit li[draggable=true] { cursor: grab; }
+  .aedit li.dragging { opacity: .45; }
+  .aedit li.dropat { box-shadow: inset 0 2px 0 var(--accent); }
+  .aedit .grip { color: var(--muted); font-size: 13px; letter-spacing: -2px; margin-right: 2px; user-select: none; }
+  .aedit li.absent .bn { color: var(--muted); }
+  .aedit .nonehere { font-size: 12px; color: var(--muted); font-style: italic; }
+  .aedit li button { font: inherit; font-size: 12px; padding: 0 6px; border: 1px solid var(--rule-soft); border-radius: 3px; background: var(--surface); color: var(--ink-soft); cursor: pointer; }
+  .aedit li button:disabled { opacity: .35; cursor: default; }
+  .aedit label { font-size: 12.5px; color: var(--ink-soft); display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+  .aedit .keepw { font-size: 12.5px; color: var(--muted); }
+  .aedit .lsay { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+  .aedit .lsay button { font: inherit; font-size: 12.5px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .aprev { min-width: 0; }
+  .aprev .pvhead { display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+  .aprev select { font: inherit; font-size: 13px; max-width: 460px; }
+  .aprev .pvcard { pointer-events: none; border: 1px dashed var(--rule-soft); border-radius: var(--radius); padding: 8px 10px; background: var(--bg); }
+  .aprev .pvcard ol { list-style: none; margin: 0; padding: 0; }
+  .aprev .pvframe { position: relative; height: 780px; overflow: hidden; border: 1px solid var(--rule-soft); border-radius: var(--radius); background: var(--bg); }
+  .aprev .pvframe iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+  button.linkish { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  mark { background: color-mix(in srgb, var(--accent) 18%, transparent); color: inherit; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img class="mark" src="/static/sun-mark.png" alt="" width="36" height="28">
+  <h1>Anatomy</h1>
+  <span class="spacer"></span>
+  <span class="views" id="views" role="group" aria-label="how much to show"><button type="button" data-v="simple">simple</button><button type="button" data-v="detailed">detailed</button></span>
+  <nav class="panels" data-page="anatomy"></nav>
+</header>
+<main id="main"><p class="meta">Reading the Anatomy…</p></main>
+<script src="/static/viewer-common.js"></script>
+<script>
+// /anatomy: read the catalogue from
+// skills/brain-viewer/anatomy.json through GET /api/anatomy/catalogue each time the page opens, so the page keeps nothing
+// of its own and cannot go stale: every kind of thing the brain holds, what it is, where it lives, its parts, the readmes
+// its format is written in (one press opens one beside the page at its heading), how to make one, and the pages that draw
+// it with how each piece there is filled. Two views: simple (what each kind is and its parts) and detailed (each part's
+// meaning, the contract, the template, the filling, the check, and where an agent finds it all). Back:
+// brain-viewer-holon/page-backs/anatomy-catalogue.md. The slots for the tree, the prompts and the formulas stay empty until a round.
+// 0.136.0: Arrange a card, near the top, for every kind with a layout (the person, the task, the question, the prep, the
+// thread), with a preview beside the editor; see the comment above drawArrange.
+const { esc } = BV;
+const $ = s => document.querySelector(s);
+const VIEW_KEY = "bv.anatomy.view";
+let CAT = null, Q = "";
+const words = n => String(n || "").replace(/[_-]+/g, " ");
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : (ws || w + "s")}`;
+// a page's name in words: the menu's own label where it has one (read from the menu the page draws), else the Anatomy's
+const navLabel = route => { const a = [...document.querySelectorAll("nav.panels a[href]")].find(x => x.getAttribute("href") === route); return a ? a.textContent.replace(/\d+$/, "").trim() : ""; };
+const pageName = (route, name) => name || navLabel(route) || words(route.replace(/^\//, ""));
+const fileLink = (path, at, label) => `<span class="filelink" data-open="${esc(path)}"${at ? ` data-frag="${esc(at)}"` : ""} title="opens beside the page${at ? ", at " + esc(at) : ""}">${esc(label)}</span>`;
+const hit = s => { const w = Q.split(/\s+/).filter(x => x.length > 1); return !w.length || w.every(x => String(s || "").toLowerCase().includes(x)); };   // 0.137.0: every word typed
+const hl = s => { const t = esc(s); if (!Q) return t; const i = t.toLowerCase().indexOf(esc(Q)); return i < 0 ? t : t.slice(0, i) + "<mark>" + t.slice(i, i + esc(Q).length) + "</mark>" + t.slice(i + esc(Q).length); };
+
+function setView(v) {
+  document.body.classList.toggle("detailed", v === "detailed");
+  document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  lsSet(VIEW_KEY, v);
+}
+
+// the piece a kind is drawn as on a page, found by its trail of names
+function pieceAt(doc, route, trail) {
+  let node = (doc.pages || {})[route];
+  for (const step of (trail ? trail.split(" › ") : [])) node = node && (node.kids || []).find(k => k.name === step);
+  return node;
+}
+function fillHTML(f) {
+  if (!f) return "";
+  const row = (t, v) => v ? `<dt>${t}</dt><dd>${esc(v)}</dd>` : "";
+  const hows = (f.how || []).filter(h => h && h.path);
+  return `<dl>${row("written by", f.by)}${row("when", f.when)}${row("read from", f.from)}${row("after", f.after)}${hows.length ? `<dt>the instructions</dt><dd>${hows.map(h => fileLink(h.path, h.at, h.words || h.path.split("/").pop())).join(" · ")}</dd>` : ""}</dl>`;
+}
+function kindHTML(key, t, uses) {
+  const facets = t.facets || [];
+  // 0.137.0: the list tools decide which kinds show (BV.listTools' find, show and order); here a found kind shows the
+  // parts the words were found in, or all of them
+  const qw = Q.split(/\s+/).filter(w => w.length > 1), any = s => qw.some(w => String(s || "").toLowerCase().includes(w));
+  const inKind = !qw.length || any(t.name) || any(t.means) || any(key);
+  const partHits = facets.filter(f => any(f.name) || any(f.label) || any(f.means));
+  const shownParts = inKind || !partHits.length ? facets : partHits;
+  // one link per page, the pieces it is drawn as after it
+  const byRoute = new Map();
+  for (const u of uses[key] || []) { if (!byRoute.has(u.route)) byRoute.set(u.route, { u, pieces: [] }); if (u.piece) byRoute.get(u.route).pieces.push(u.piece); }
+  // 0.137.0 (the 11/26 look: The call page and A Thread page opened empty): a page that draws one item at a time opens
+  // with one in it (CAT.examples: the newest prep, every thread)
+  const drawn = [...byRoute.values()].map(({ u, pieces }) => `<a class="pg" href="${esc((CAT.examples || {})[u.route] || u.route)}" title="open the page">${esc(pageName(u.route, u.page))}</a>${pieces.length ? ` <span class="meta">(${esc(pieces.join("; "))})</span>` : ""}`);
+  const srcs = (t.source || []).map(s => fileLink(s.path, s.at, s.words || s.path.split("/").pop()));
+  const tpl = t.template || {};
+  const fills = (uses[key] || []).map(u => {
+    const node = pieceAt(CAT.doc, u.route, u.piece);
+    const kids = ((node && node.kids) || []).filter(k => k.id !== "bar" && (k.fill || k.means));
+    if (!kids.length && !(node && node.fill)) return "";
+    return `<div class="fillbox"><h4>How it is filled on ${esc(pageName(u.route, u.page))}</h4>
+      ${node && node.fill ? `<div class="piece"><span class="pn">The whole of it</span>${fillHTML(node.fill)}</div>` : ""}
+      ${kids.map(k => `<div class="piece"><span class="pn">${esc(k.name)}</span> <span class="pm">${esc(k.means || "")}</span>${fillHTML(k.fill)}</div>`).join("")}</div>`;
+  }).join("");
+  return `<article class="kind" data-kind="${esc(key)}">
+    <h3>${hl(t.name)}</h3>
+    <p class="means">${hl(t.means)}</p>
+    <dl class="kdl">
+      <dt>lives in</dt><dd>${esc(t.fits || "")}</dd>
+      <dt>its parts</dt><dd>${shownParts.map(f => `<span class="part">${hl(f.label || words(f.name))}</span>`).join(", ")}${shownParts.length < facets.length ? ` <span class="meta">(${shownParts.length} of ${facets.length} match)</span>` : ""}</dd>
+      <dt>drawn on</dt><dd>${drawn.length ? drawn.join(" · ") : `<span class="none">Not drawn on a page yet.</span>`}</dd>
+      <dt>its format</dt><dd>${srcs.length ? srcs.join(" · ") : `<span class="none">No readme named yet.</span>`}</dd>
+      <span class="detail"><dt>the contract</dt><dd>${esc(t.contract || "")}</dd></span>
+      ${tpl.words ? `<span class="detail"><dt>how one is made</dt><dd>${esc(tpl.words)}</dd></span>` : ""}
+      ${t.layout ? `<dt>its layout</dt><dd><button type="button" class="linkish" data-arrange="${esc(key)}">arrange its card</button></dd>` : ""}
+    </dl>
+    <div class="detail"><h4>What each part means</h4><dl class="parts">${shownParts.map(f => `<dt title="written in the file as ${esc(f.name)}">${hl(f.label || words(f.name))}</dt><dd>${hl(f.means)}</dd>`).join("")}</dl></div>
+    <div class="detail">${fills}</div>
+    ${tpl.how || t.registry ? `<details class="detail foragent"><summary>for the agent who makes one</summary><dl class="kdl">
+      ${tpl.how ? `<dt>the command</dt><dd><code class="cmd">${esc(tpl.how)}</code></dd>` : ""}
+      ${t.registry ? `<dt>its parts are kept in</dt><dd>${fileLink(t.registry.path, "", t.registry.path.split("/").pop())}</dd>` : ""}</dl></details>` : ""}
+    ${t.tree || t.prompt || (t.formulas || []).length ? "" : `<p class="later detail">Later: the part of the tree it is called on for, its prompt, its formulas.</p>`}
+  </article>`;
+}
+function pagesHTML() {
+  const doc = CAT.doc, written = CAT.pages.filter(p => p.written), todo = CAT.pages.filter(p => !p.written);
+  const rows = written.map(p => {
+    const pg = (doc.pages || {})[p.entry] || {};
+    const kids = (pg.kids || []).filter(k => k.id !== "bar");
+    if (Q && !hit(pg.name) && !hit(pg.means) && !kids.some(k => hit(k.name) || hit(k.means))) return "";
+    return `<li><div class="pt"><a href="${esc((CAT.examples || {})[p.route] || p.route)}" title="open the page">${hl(pageName(p.route, pg.name))}</a></div>
+      <p class="pmeans">${hl(pg.means || "")}</p>
+      <div class="pieces"><span class="meta">its pieces:</span> ${kids.map(k => hl(k.name)).join(" · ")}</div>
+      <div class="detail">${kids.map(k => `<div class="piece"><span class="pn">${hl(k.name)}</span> <span class="pm">${hl(k.means || "")}</span>${(k.parts || []).length ? `<dl>${k.parts.map(x => `<dt>${esc(x.term)}</dt><dd>${esc(x.means)}</dd>`).join("")}</dl>` : ""}</div>`).join("")}</div></li>`;
+  }).join("");
+  return LT.fold("apages", "Pages with their pieces written", `<p class="meta">${written.length} of ${CAT.pages.length}; press ? on one to see them outlined where they sit</p>
+    <ul class="plist">${rows || `<li class="none">Nothing matches “${esc(Q)}”.</li>`}</ul>
+    ${todo.length ? `<details class="todo"><summary>Not written yet <span class="meta">${todo.length}</span></summary><div class="tl">${todo.map(p => `<a class="pg" href="${esc(p.route)}">${esc(pageName(p.route))}</a>`).join("")}</div></details>` : ""}`,
+    { n: written.length, open: true });
+}
+function agentsHTML() {
+  return `<section class="agents detail"><h2 class="sec">For agents</h2>
+    <p>The Anatomy is one file, ${fileLink(CAT.path, "", "anatomy.json")}; this page and the ? press on every page read it.</p>
+    ${CAT.skill ? `<p>How to write or change an entry: ${fileLink(CAT.skill, "", "the Anatomy skill")}.</p>` : ""}
+    ${CAT.tool ? `<p>The catalogue in text, one kind in full, and the check: <code class="cmd">python ${esc(CAT.tool)} list</code> · <code class="cmd">python ${esc(CAT.tool)} type person</code> · <code class="cmd">python ${esc(CAT.tool)} check</code></p>` : ""}
+  </section>`;
+}
+// 0.137.0 (the 11/26 look, principles 4 and 8: the find box was this page's own, with no order, filter or report): the
+// list tools Replies uses, built once (BV.listTools): the find box above the kinds, what to show, the order, the pages in
+// a fold that keeps how it was left, and a report that takes the catalogue out as it stands
+let LT = null;
+const kindWords = r => [r.t.name, r.t.means, r.key].join(" ");
+const partWords = r => (r.t.facets || []).map(f => [f.label, f.name, f.means].join(" ")).join(" ");
+function reportRow(r) {
+  const t = r.t, parts = (t.facets || []).map(f => `- **${f.label || words(f.name)}**: ${f.means || ""}`).join("\n");
+  return `### ${t.name}\n\n${t.means || ""}\n\nLives in: ${t.fits || ""}\n\n${parts}`;
+}
+function makeTools() {
+  LT = BV.listTools({
+    page: "anatomy", box: $("#q"),
+    fields: [kindWords, partWords],
+    show: [{ key: "", words: "every kind" },
+           { key: "layout", words: "with a layout", test: r => !!r.t.layout, none: "No kind has a layout yet." },
+           { key: "drawn", words: "drawn on a page", test: r => ((CAT.uses || {})[r.key] || []).length > 0, none: "No kind is drawn on a page yet." }],
+    order: [{ key: "", words: "as the Anatomy lists them", cmp: () => 0 },
+            { key: "name", words: "by name", cmp: (a, b) => String(a.t.name).localeCompare(String(b.t.name)) }],
+    report: { title: "The Anatomy's kinds", file: "anatomy-kinds", row: reportRow, sections: () => {
+      const all = Object.keys(CAT.doc.types || {}).map(k => ({ key: k, t: CAT.doc.types[k] }));
+      const keep = LT.keep(all), hits = LT.find(keep);
+      return [{ title: hits ? "Found" : "Kinds of thing", rows: hits || LT.sort(keep) }];
+    } },
+    change: () => { if (CAT) render(); },
+  });
+  $("#tools").innerHTML = LT.html();
+  LT.wire($("#tools"));
+}
+function render() {
+  const doc = CAT.doc, types = doc.types || {}, kinds = Object.keys(types);
+  const ck = CAT.check;
+  const checkLine = !ck ? `<span class="meta">The check is not in this brain.</span>`
+    : ck.error ? `<span class="bad">The check could not run: ${esc(ck.error)}</span>`
+    : ck.findings.length ? `<span class="bad">${plural(ck.findings.length, "thing", "things")} to fix</span>` : `<span class="ok">the check is clean</span>${ck.warnings.length ? ` <span class="meta">(${plural(ck.warnings.length, "note")} in the detailed view)</span>` : ""}`;
+  // 0.136.0: Arrange a card is drawn once and kept, so typing in the find box redraws the catalogue under it and never
+  // the editor or its preview. 0.137.0: the find box and its tools are the shared list tools, drawn once beside it
+  if (!$("#cat")) {
+    $("#main").innerHTML = `<div id="top"></div>${arrangeHTML()}<div class="findrow"><input type="search" id="q" placeholder="find a kind or a part" aria-label="find a kind or a part" autocomplete="off" spellcheck="false" enterkeyhint="search"><div class="tools" id="tools"></div></div><div id="cat"></div>`;
+    wireArrange();
+    makeTools();
+  }
+  Q = (LT.q || "").trim().toLowerCase();
+  const all = kinds.map(k => ({ key: k, t: types[k] }));
+  const keep = LT.keep(all), hits = LT.find(keep), shown = hits || LT.sort(keep);
+  const cards = shown.map(r => kindHTML(r.key, r.t, CAT.uses || {})).join("");
+  $("#top").innerHTML = `
+    <p class="sumline"><span>${plural(kinds.length, "kind")} of thing</span><span>·</span><span>${plural(CAT.pages.filter(p => p.written).length, "page")} with their pieces written</span><span>·</span>${checkLine}</p>
+    ${ck && !ck.error && (ck.findings.length || ck.warnings.length) ? `<details class="findings detail"${ck.findings.length ? " open" : ""}><summary>${ck.findings.length ? "What disagrees with its readme or registry" : "What the check noticed"}</summary><ul>${ck.findings.concat(ck.warnings).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}`;
+  $("#cat").innerHTML = `
+    <section class="kinds"><h2 class="sec">Kinds of thing <span class="meta">what the brain holds, and what each is made of</span></h2>
+      <div class="kgrid">${cards || `<p class="none">${Q ? `Nothing matches “${esc(Q)}”.` : esc(LT.show.none || "Nothing here.")}</p>`}</div></section>
+    <section class="apages">${pagesHTML()}</section>
+    ${agentsHTML()}`;
+  document.querySelectorAll("#cat [data-arrange]").forEach(b => b.addEventListener("click", () => openArrange(b.dataset.arrange, true)));
+}
+
+// ---- Arrange a card (0.136.0, 2026-11-26; the editor first came in 0.135.0, under the person card) ----
+// The person card, task, question, prep and thread each have a layout. The review
+// found the editor far down the page under one kind and a change with no card to see it on, so it has its own band near
+// the top: the kinds that have a layout, the editor for the one picked, and beside it a preview that changes with each
+// press. A task or a question is drawn in place with the task card from a real open item (inert: its presses do nothing
+// here); a person, a prep or a thread is its own page in a frame, read again after each save. Every change is saved at
+// once (PUT /api/anatomy/layout, viewer/layouts/kinds/<member>/<kind>.json, the user layer); reset to default deletes
+// the file. A block is named by its layout row's name, or by the Anatomy's piece of the card (the person's).
+const LAYOUTS = {};
+const ARR_KEY = "bv.anatomy.arrange", FRAME_W = 1100;
+const ABOUT = {
+  person: "The open card on People, top to bottom.",
+  task: "A task's card on every page that draws one, top to bottom. The one-line card at the top of Today stays one line.",
+  question: "A question's card: the same card as a task's, in its own order.",
+  prep: "The call page, top to bottom. Once a call has ended, its transcript sits under the head wherever it is here.",
+  thread: "The thread page's two columns, each top to bottom. A fold you opened or closed on one thread stays as you left it there.",
+  "person-side": "A person's card in the side panel, opened by a press on their name anywhere but People. The People page keeps the full card.",
+  "brain-part": "A part's page, top to bottom: above The back, its front; below it, what the back holds.",   // 0.144.0
+};
+// 0.141.0: a kind's second layout, a view of it (types.<kind>.layouts.<view> in the Anatomy, the server's "<kind>-<view>"):
+// the person card in the side panel is arranged here like the card itself, and shown on its preview in the side panel
+const viewOf = k => { const m = /^([a-z]+)-([a-z]+)$/.exec(k); const ty = (CAT && CAT.doc.types) || {};
+  return m && ty[m[1]] && ty[m[1]].layouts && ty[m[1]].layouts[m[2]] ? { base: m[1], view: m[2], lay: ty[m[1]].layouts[m[2]] } : null; };
+const baseOf = k => (viewOf(k) || { base: k }).base;
+const arrKindName = k => { const v = viewOf(k), ty = (CAT && CAT.doc.types) || {};
+  return v ? `${ty[v.base].name || words(v.base)}, ${String(v.lay.name || v.view).replace(/^./, c => c.toLowerCase())}` : (ty[k].name || words(k)); };
+const PAGE_OF = { person: id => "/people?open=" + encodeURIComponent(id), "person-side": id => "/people?peek=" + encodeURIComponent("people/" + id + ".md"),
+                  prep: id => "/call?prep=" + encodeURIComponent(id),
+                  thread: id => "/thread?subject=" + encodeURIComponent(id),
+                  "brain-part": id => "/part?slug=" + encodeURIComponent(id) };   // 0.144.0: a part of the brain
+const arrGet = () => { try { return JSON.parse(lsGet(ARR_KEY) || "{}") || {}; } catch (e) { return {}; } };
+const arrSet = o => lsSet(ARR_KEY, JSON.stringify(Object.assign(arrGet(), o)));
+const arrKinds = () => { const ty = (CAT && CAT.doc.types) || {};
+  return Object.keys(ty).filter(k => ty[k].layout).flatMap(k => [k].concat(Object.keys(ty[k].layouts || {}).map(v => `${k}-${v}`))); };
+const arrKind = () => { const k = arrGet().kind, all = arrKinds(); return all.includes(k) ? k : all[0]; };
+function blockNames(kind) {
+  const out = {};
+  for (const pg of Object.values((CAT && CAT.doc.pages) || {})) {
+    const walk = n => (n.kids || []).forEach(k => { if (k.type === baseOf(kind)) (k.kids || []).forEach(b => { out[b.id] = b.name; }); walk(k); });
+    walk(pg);
+  }
+  return out;
+}
+function arrangeHTML() {
+  const kinds = arrKinds(); if (!kinds.length) return "";
+  const kind = arrKind(), ty = CAT.doc.types;
+  return `<details class="arrange" id="arrange"${arrGet().open ? " open" : ""}><summary><h2 class="sec">Arrange a card <span class="meta">the order a kind is drawn in, what shows and what starts open; each change is saved and shown beside it</span></h2></summary>
+    <div class="atabs" role="tablist" aria-label="the kind to arrange">${kinds.map(k => `<button type="button" role="tab" data-akind="${esc(k)}" aria-selected="${k === kind}">${esc(arrKindName(k))}</button>`).join("")}</div>
+    <div class="agrid"><div class="aedit" id="aedit"></div><div class="aprev" id="aprev"></div></div></details>`;
+}
+function wireArrange() {
+  const d = $("#arrange"); if (!d) return;
+  d.addEventListener("toggle", () => { arrSet({ open: d.open }); if (d.open) drawArrange(); });
+  d.querySelectorAll("[data-akind]").forEach(b => b.addEventListener("click", () => openArrange(b.dataset.akind, false)));
+  if (d.open) drawArrange();
+}
+function openArrange(kind, scroll) {
+  arrSet({ kind, open: true });
+  const d = $("#arrange"); if (!d) return;
+  d.querySelectorAll("[data-akind]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.akind === kind)));
+  if (d.open) drawArrange(); else d.open = true;            // opening it draws it (its toggle)
+  if (scroll) d.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+async function drawArrange(say) {
+  const kind = arrKind(), box = $("#aedit"); if (!box) return;
+  let L = LAYOUTS[kind];
+  if (!L) {
+    box.innerHTML = `<p class="meta">Reading the layout…</p>`;
+    try { const r = await fetch(`/api/anatomy/layout?kind=${encodeURIComponent(kind)}`); L = await r.json(); if (!r.ok) throw new Error(L.error || r.statusText); }
+    catch (e) { box.innerHTML = `<p class="meta">The layout could not be read: ${esc(e.message)}</p>`; return; }
+    LAYOUTS[kind] = L;
+  }
+  if (arrKind() !== kind) return;                            // another kind was picked while this one was read
+  const names = blockNames(kind), nameOf = b => b.name || names[b.block] || words(String(b.block).replace(/^section:/, ""));
+  const all = L.blocks.map((b, i) => i), cols = L.blocks.some(b => "side" in b);
+  const lists = cols ? [["In the main column", all.filter(i => !L.blocks[i].side)], ["At the side", all.filter(i => L.blocks[i].side)]] : [["", all]];
+  const rowHTML = (i, p, list) => { const b = L.blocks[i];
+    return `<li class="${b.on === false ? "off" : ""}" draggable="true" title="drag to move it" data-i="${i}" data-up="${p ? list[p - 1] : ""}" data-down="${p < list.length - 1 ? list[p + 1] : ""}">
+      <span><button type="button" data-mv="up" title="move it up"${p ? "" : " disabled"}>↑</button> <button type="button" data-mv="down" title="move it down"${p < list.length - 1 ? "" : " disabled"}>↓</button></span>
+      <span class="bn"><span class="grip" aria-hidden="true">⋮⋮</span>${esc(nameOf(b))}</span>
+      <span class="opts">${b.keep ? `<span class="keepw">always shown</span>` : `<label><input type="checkbox" data-on${b.on === false ? "" : " checked"}> shown</label>`}
+        ${"open" in b ? `<label><input type="checkbox" data-open${b.open ? " checked" : ""}> starts open</label>` : ""}
+        ${"side" in b ? `<button type="button" data-side>${b.side ? "to the main column" : "to the side"}</button>` : ""}</span></li>`; };
+  box.innerHTML = `<p class="about">${esc(ABOUT[kind] || "")}</p>`
+    + lists.map(([h, list]) => `${h ? `<h4 class="col">${h}</h4>` : ""}<ol>${list.map((i, p) => rowHTML(i, p, list)).join("")}</ol>`).join("")
+    + `<p class="lsay">${say ? esc(say) + " · " : ""}${L.saved ? "your own layout" : "the default"}${L.saved ? ` · <button type="button" class="lreset">reset to default</button>` : ""}</p>`
+    + (L.hand ? `<p class="lsay">For now this kind is drawn the way it was before its layout (the setting hand_drawing), so a change here shows once that setting is cleared.</p>` : "");
+  const save = async (body, what) => {
+    const r = await fetch("/api/anatomy/layout", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ kind }, body)) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { drawArrange("not saved: " + (j.error || r.status)); return; }
+    LAYOUTS[kind] = Object.assign({}, L, { blocks: j.blocks || L.default, saved: !body.reset });
+    if (window.BV_LAYOUTS && window.BV_LAYOUTS[kind]) window.BV_LAYOUTS[kind] = Object.assign({}, window.BV_LAYOUTS[kind], { blocks: LAYOUTS[kind].blocks });
+    // 0.137.0 (caught by arrange.test.py's tracer): a save that comes back after another kind was picked keeps what it
+    // saved and draws nothing, so it never puts its own preview over the kind now shown
+    if (arrKind() !== kind) return;
+    drawArrange(what);
+    drawPreview(kind, true);
+  };
+  box.querySelectorAll("li").forEach(li => {
+    const i = +li.dataset.i, copy = () => L.blocks.map(b => Object.assign({}, b));
+    li.querySelectorAll("button[data-mv]").forEach(btn => btn.addEventListener("click", () => {
+      const j = btn.dataset.mv === "up" ? li.dataset.up : li.dataset.down; if (j === "") return;
+      const bl = copy(); [bl[i], bl[+j]] = [bl[+j], bl[i]]; save({ blocks: bl }, "saved");
+    }));
+    const on = li.querySelector("input[data-on]"), op = li.querySelector("input[data-open]"), sd = li.querySelector("button[data-side]");
+    if (on) on.addEventListener("change", () => { const bl = copy(); bl[i].on = on.checked; save({ blocks: bl }, "saved"); });
+    if (op) op.addEventListener("change", () => { const bl = copy(); bl[i].open = op.checked; save({ blocks: bl }, "saved"); });
+    if (sd) sd.addEventListener("click", () => { const bl = copy(); bl[i].side = !bl[i].side; save({ blocks: bl }, "saved"); });
+  });
+  const rs = box.querySelector(".lreset");
+  if (rs) rs.addEventListener("click", () => save({ reset: true }, "reset to default"));
+  // 0.137.0 (the 11/26 look, principle 4: the home board arranges by dragging): a row is dragged onto another to go just
+  // before it, into that one's column; the arrows stay for the keyboard
+  let dragFrom = null;
+  const clearDrop = () => box.querySelectorAll(".dropat").forEach(x => x.classList.remove("dropat"));
+  box.querySelectorAll("li[draggable]").forEach(li => {
+    li.addEventListener("dragstart", e => { dragFrom = +li.dataset.i; li.classList.add("dragging"); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", li.dataset.i); } catch (x) {} });
+    li.addEventListener("dragend", () => { li.classList.remove("dragging"); clearDrop(); dragFrom = null; });
+    li.addEventListener("dragover", e => { if (dragFrom === null) return; e.preventDefault(); clearDrop(); li.classList.add("dropat"); });
+    li.addEventListener("drop", e => {
+      e.preventDefault(); clearDrop();
+      const from = dragFrom, to = +li.dataset.i; dragFrom = null;
+      if (from === null || isNaN(from) || from === to) return;
+      const bl = L.blocks.map(b => Object.assign({}, b)), target = bl[to], [mv] = bl.splice(from, 1);
+      if ("side" in mv && "side" in target) mv.side = target.side;
+      bl.splice(bl.indexOf(target), 0, mv);
+      save({ blocks: bl }, "moved");
+    });
+  });
+  drawPreview(kind, false);
+  markDrawn(kind);
+}
+// the preview: what the picked kind looks like with its layout now, on a real one from this brain (GET
+// /api/anatomy/samples, the fullest first, read once when the band first draws, so the catalogue opens as quickly as
+// before); "show it on" picks another, and the pick is kept for the kind
+let SAMPLES = null, SAMPLING = null;
+async function drawPreview(kind, fresh) {
+  const pv = $("#aprev"); if (!pv) return;
+  if (!SAMPLES) {
+    if (!pv.dataset.kind) pv.innerHTML = `<p class="meta">Finding one to show it on…</p>`;
+    try { SAMPLES = await (SAMPLING || (SAMPLING = fetch("/api/anatomy/samples").then(r => r.json()).then(j => j.samples || {}))); }
+    catch (e) { pv.innerHTML = `<p class="none">Nothing could be read to show it on: ${esc(e.message)}</p>`; return; }
+    if (arrKind() !== kind) return;
+  }
+  const samples = SAMPLES[kind] || SAMPLES[baseOf(kind)] || [], want = (arrGet().sample || {})[kind];
+  const s = samples.find(x => x.id === want) || samples[0];
+  if (!fresh && pv.dataset.kind === kind && pv.dataset.sample === (s ? s.id : "")) return;
+  pv.dataset.kind = kind; pv.dataset.sample = s ? s.id : "";
+  if (!s) { pv.innerHTML = `<p class="none">There is nothing of this kind in the brain yet to show it on.</p>`; return; }
+  const card = kind === "task" || kind === "question";
+  if (fresh && card && pv.querySelector(".pvcard ol")) { pv.querySelector(".pvcard ol").innerHTML = BV.card(s.item, { project: s.item.project, act: true }); markDrawn(kind); return; }
+  if (fresh && !card && pv.querySelector("iframe")) { const f = pv.querySelector("iframe"); try { f.contentWindow.location.reload(); } catch (e) { f.src = PAGE_OF[kind](s.id) + "&embed=1"; } return; }
+  const pick = `<label>show it on <select id="pvpick">${samples.map(x => `<option value="${esc(x.id)}"${x === s ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>`;
+  if (card) {
+    pv.innerHTML = `<div class="pvhead">${pick}<span class="meta">its presses do nothing here</span></div>
+      <div class="pvcard" inert><ol>${BV.card(s.item, { project: s.item.project, act: true })}</ol></div>`;
+    markDrawn(kind);
+  } else {
+    const src = PAGE_OF[kind](s.id);
+    pv.innerHTML = `<div class="pvhead">${pick}<a class="pg" href="${esc(src)}">open it on its page</a><span class="meta">the page itself, shown small: a press in it acts as it does there</span></div>
+      <div class="pvframe"><iframe src="${esc(src + "&embed=1")}" title="${esc(s.name)}, as its page draws it" tabindex="-1"></iframe></div>`;
+    const f = pv.querySelector("iframe");
+    f.addEventListener("load", () => { let n = 0; const t = setInterval(() => { markDrawn(kind); if (++n > 8) clearInterval(t); }, 400); });
+    sizeFrame();
+  }
+  $("#pvpick").addEventListener("change", e => { const o = arrGet().sample || {}; o[kind] = e.target.value; arrSet({ sample: o }); drawPreview(kind, false); });
+}
+// which of the kind's blocks the one in the preview has: a block it has nothing for is marked in the editor (dimmed, "none
+// on this one"), so a move past it, which changes nothing that shows, is not a surprise. Read from the preview's own
+// stamps (data-part): the card here, or the page in the frame (the same address as this page, so its document is readable)
+function markDrawn(kind) {
+  const pv = $("#aprev"); if (!pv || pv.dataset.kind !== kind) return;
+  let root = pv.querySelector(".pvcard li.tc > .body");
+  if (!root) { const f = pv.querySelector("iframe"); try { root = f && f.contentDocument && f.contentDocument.body; } catch (e) { root = null; } }
+  if (!root) return;
+  // 0.138.0 (the look after 0.138.0's first pass: every prep part but the head read "none on this one"): the call page
+  // draws its parts inside its columns since 0.137.0, so a part is any outermost one under the sheet
+  const sel = { person: "aside.drawer [data-part]", "person-side": "aside.drawer .pside [data-part]", prep: "#sheet [data-part]:not([data-part] [data-part])", thread: ".cols > div > [data-part]", "brain-part": "article.partcard [data-part]" }[kind] || ":scope > [data-part]";   // brain-part: 0.144.0, the part page's blocks, the back's included
+  let els = []; try { els = [...root.querySelectorAll(sel)].filter(e => kind !== "person" || !e.closest("li.tc")); } catch (e) { return; }
+  if (!els.length) return;                                   // not drawn yet (the frame is still reading), or drawn by hand
+  const drawn = new Set(els.map(e => e.getAttribute("data-part")));
+  document.querySelectorAll("#aedit li").forEach(li => {
+    const b = (LAYOUTS[kind] || { blocks: [] }).blocks[+li.dataset.i]; if (!b) return;
+    const none = b.on !== false && !drawn.has(b.block);
+    li.classList.toggle("absent", none);
+    const bn = li.querySelector(".bn"), tag = bn.querySelector(".nonehere");
+    if (none && !tag) bn.insertAdjacentHTML("beforeend", ` <span class="nonehere">none on this one</span>`);
+    if (!none && tag) tag.remove();
+  });
+}
+// the page in the frame is drawn at a desktop width (FRAME_W, wide enough for the thread page's two columns) and scaled to fit
+function sizeFrame() {
+  const box = document.querySelector(".pvframe"), f = box && box.querySelector("iframe"); if (!f || !box.clientWidth) return;
+  const s = Math.min(1, box.clientWidth / FRAME_W);
+  f.style.width = FRAME_W + "px"; f.style.height = Math.round(box.clientHeight / s) + "px"; f.style.transform = `scale(${s})`;
+}
+window.addEventListener("resize", sizeFrame);
+async function load() {
+  setView(lsGet(VIEW_KEY) === "detailed" ? "detailed" : "simple");
+  document.querySelectorAll("#views button").forEach(b => b.addEventListener("click", () => setView(b.dataset.v)));
+  try {
+    const r = await fetch("/api/anatomy/catalogue"), j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+    CAT = j;
+  } catch (e) { $("#main").innerHTML = `<p class="none">The Anatomy could not be read: ${esc(e.message)}</p>`; return; }
+  render();
+  setTimeout(() => { if (CAT) render(); }, 400);   // once the menu is drawn, a page is named by its menu label
+  // 0.136.0: /anatomy?arrange=<kind> opens Arrange a card at that kind (a link from elsewhere, the page's pictures)
+  const ak = new URLSearchParams(location.search).get("arrange");
+  if (ak && arrKinds().includes(ak)) openArrange(ak, true);
+}
+load();
+</script>
+</body>
+</html>

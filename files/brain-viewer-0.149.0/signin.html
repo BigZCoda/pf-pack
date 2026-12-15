@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in</title>
+<link rel="stylesheet" href="/static/viewer-tokens.css">
+<link rel="icon" type="image/png" href="/static/sun-favicon.png">
+<style>
+  /* layout only; every color and font comes from the look and viewer-tokens.css. 0.127.10: the page a phone or another
+     computer on the network gets in place of any page until it has signed in (part_guard.py). It loads nothing else. */
+  body { min-height: 100vh; }
+  main.si { box-sizing: border-box; width: calc(100% - 32px); max-width: 460px; margin: 12vh auto 40px; padding: 24px 26px 22px; }
+  .si-mark { display: block; margin: 0 0 12px; }
+  .si h1 { margin: 0 0 10px; font-family: var(--font-display); font-weight: normal; font-size: 28px; line-height: 1.2; color: var(--ink); }
+  .si p { margin: 0 0 16px; font-size: 15.5px; line-height: 1.5; color: var(--ink-soft); }
+  .si form { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 6px; }
+  .si input { flex: 1 1 9em; min-width: 0; padding: 9px 12px; font: inherit; font-size: 21px; letter-spacing: 0.12em;
+    text-transform: uppercase; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+  .si input::placeholder { color: var(--muted); letter-spacing: 0.12em; }
+  .si input:focus { outline: none; border-color: var(--accent); }
+  .si button.btn { flex: none; font-size: 16px; padding: 9px 18px; }
+  .si .said { min-height: 1.5em; margin: 0 0 10px; font-size: 14.5px; color: var(--danger); }
+  .si .said.ok { color: var(--ink-soft); }
+  .si .meta { margin: 0; font-size: 13.5px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 480px) {
+    main.si { margin-top: 6vh; padding: 20px 18px 18px; }
+    .si h1 { font-size: 25px; }
+    .si button.btn { flex: 1 1 100%; }
+  }
+</style>
+</head>
+<body>
+<main class="si card">
+  <img class="si-mark" src="/static/sun-mark.png" alt="" width="46" height="36">
+  <h1>Sign in on this device</h1>
+  <p>Type the code shown on your computer's Settings page. To find it there, open the viewer, press more, then settings: the code is under This viewer.</p>
+  <form id="f" autocomplete="off">
+    <label class="vh" for="code">The code from your computer</label>
+    <input id="code" name="code" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false"
+      maxlength="16" placeholder="ABCD-EFGH" autofocus>
+    <button class="btn primary" type="submit">Sign in</button>
+  </form>
+  <p class="said" id="said" role="status" aria-live="polite"></p>
+  <p class="meta">This device then stays signed in for 90 days, or until a new code is made on your computer.</p>
+</main>
+<script>
+// POST /api/viewer/signin {code}: the right code sets this device's cookie, and the page it asked for opens in place
+const f = document.getElementById("f"), box = document.getElementById("code"), said = document.getElementById("said");
+f.addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = box.value.trim();
+  said.className = "said";
+  if (!code) { said.textContent = "Type the code first."; box.focus(); return; }
+  const b = f.querySelector("button");
+  b.disabled = true; said.textContent = "";
+  let r, j = {};
+  try {
+    r = await fetch("/api/viewer/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+    j = await r.json().catch(() => ({}));
+  } catch (err) {
+    said.textContent = "Your computer did not answer. Check that it is on and the viewer is running, then try again.";
+    b.disabled = false; return;
+  }
+  if (r.ok) { said.className = "said ok"; said.textContent = "Signed in. Opening…"; location.reload(); return; }
+  said.textContent = j.error || ("Not signed in: the viewer answered " + r.status + ".");
+  b.disabled = false; box.select();
+});
+</script>
+</body>
+</html>

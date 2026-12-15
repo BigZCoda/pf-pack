@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replies</title>
+<link rel="stylesheet" href="/static/viewer-tokens.css">
+<link rel="icon" type="image/png" href="/static/sun-favicon.png">
+<style>
+  /* layout only; every color and font comes from viewer-tokens.css */
+  body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .stage { flex: 1; position: relative; min-height: 0; overflow: hidden; display: flex; }
+  main { flex: 1; overflow: auto; padding: 24px 32px 90px; }
+  /* 0.128.5 (the page charter's principle 9): the thread page's width, a main column and a side column. The band and the
+     answers in the main one; the list tools and the two folds in the side one, which stays in view while the answers
+     scroll, and which tells a card in it that it is narrow (container-type), so the card lays out as on a phone. */
+  .sheet { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto 1fr; column-gap: 22px; align-items: start; }
+  .sheet > #band { grid-column: 1; grid-row: 1; }
+  .sheet > .maincol { grid-column: 1; grid-row: 2; min-width: 0; }
+  /* 0.128.7 (the third look, principle 9): the side column runs the page's length and scrolls with it, never on its own
+     and never cut; only the tools at its top stay in view while the answers scroll. It starts clear of the done tab. */
+  .sheet > .sidecol { grid-column: 2; grid-row: 1 / span 2; min-width: 0; margin-top: 26px; align-self: stretch; container-type: inline-size; }
+  .sidecol .tools { padding: 14px 16px 16px; margin: 0 0 18px; position: sticky; top: 46px; z-index: 2; }
+  .sidecol .tools .lt-line { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .sidecol .tools .lt-pick { display: grid; grid-template-columns: 52px auto; }
+  .sidecol details.lt-fold { padding: 0 2px; }
+  /* the one thing on the page: what it is for, and the box that finds an answer (the thread page's In progress band) */
+  /* 0.128.4: the band carries the page the way the thread page's head carries its thread: the sentence in the display
+     face at the size of a thread's name, the box under it as tall as a press you cannot miss */
+  section.findband { border: 2px solid var(--accent); padding: 22px 26px 18px; margin: 0 0 22px; }
+  .findband .say { margin: 0 0 16px; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.25; color: var(--ink); }
+  .findband input[type=search] { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 21px; padding: 16px 16px;
+        border: 2px solid var(--accent); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
+  .findband input[type=search]:focus { outline: none; background: var(--surface); }
+  .findband .sum { margin: 9px 0 0; font-size: 13px; color: var(--muted); }
+  .findband .sum:empty { display: none; }
+  /* the day over its answers, as the thread page labels its groups */
+  .glabel { margin: 18px 0 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  #list > .glabel:first-child { margin-top: 2px; }
+  ol.tcs { list-style: none; margin: 0; padding: 0; }
+  details.lt-fold.foot { margin-top: 22px; }
+  .more { margin: 16px 0 0; }
+  .none { margin: 6px 0 2px; font-size: 14px; color: var(--muted); }
+  .none a, .none button.linkish { color: var(--accent); }
+  .none button.linkish { font: inherit; background: none; border: 0; padding: 0; border-bottom: 1px dotted var(--accent); cursor: pointer; }
+  /* below 980 px one column, in the order the page had: the band, the tools, what waits, the answers, show older, never
+     answered (the two wrappers step aside, so their parts take their places in that order) */
+  @media (max-width: 980px) {
+    .sheet { display: flex; flex-direction: column; align-items: stretch; max-width: 900px; }
+    .sheet > .maincol, .sheet > .sidecol { display: contents; }
+    #band { order: 0; } #tools { order: 1; } #waitBox { order: 2; } #list { order: 3; } #moreRow { order: 4; } #oldBox { order: 5; }
+    #oldBox details.lt-fold { margin-top: 22px; }
+    .sidecol .tools { background: none; border: 0; box-shadow: none; padding: 0; margin: -8px 0 16px; position: static; }
+    .sidecol .tools .lt-line { flex-direction: row; align-items: center; gap: 8px 16px; }
+    .sidecol .tools .lt-pick { display: inline-flex; }
+  }
+  @media (max-width: 700px) { main { padding: 16px 16px 80px; } section.findband { padding: 16px 16px 14px; } .findband .say { font-size: 23px; margin-bottom: 14px; } .findband input[type=search] { font-size: 19px; padding: 14px; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img class="mark" src="/static/sun-mark.png" alt="" width="36" height="28">
+  <h1>Replies</h1>
+  <span class="sub" id="crumb"></span>
+  <span class="spacer"></span>
+  <nav class="panels" data-page="replies"></nav>
+</header>
+<div class="stage">
+  <main id="main">
+    <div class="sheet">
+      <section class="card findband" id="band">
+        <h2 class="say">Every answer Claude gave you, from all of your threads, so you can find it instead of asking again.</h2>
+        <input type="search" id="q" placeholder="what did you ask about?" aria-label="what did you ask about?" autocomplete="off" enterkeyhint="search" spellcheck="false">
+        <p class="sum" id="sum"></p>
+      </section>
+      <div class="maincol">
+        <div id="list"><p class="none">Reading the replies…</p></div>
+        <p class="more" id="moreRow" hidden><button type="button" class="btn" id="older">show older</button></p>
+      </div>
+      <div class="sidecol">
+        <div class="card tools" id="tools"></div>
+        <div id="waitBox"></div>
+        <div id="oldBox"></div>
+      </div>
+    </div>
+  </main>
+  <aside class="drawer" id="drawer" hidden></aside>
+</div>
+<script src="/static/viewer-common.js"></script>
+<script src="/static/attach.js"></script>   <!-- the card's attach press, as on every page that draws the card -->
+<script>
+// ---- Replies (replies.html; rebuilt 0.128.3, 2026-11-17, the first page built to the page charter) ----
+// Search prior replies across all threads. An empty search shows the newest answers first.
+//   - Every task or question is the task card (BV.card), one card per item however many times he wrote on it, with its
+//     presses: the card acts here (ACT_PAGES). Claude's reply is the card's own replies block, handed every reply this
+//     page lists (BV.exchange.add), so a reply older than the block's own thirty days is drawn too.
+//   - A note on no list (the notepad, a file dropped on a page, a reply on a whole thread) is BV.wrote, the one part for
+//     what he wrote on no list (0.128.5; this page drew its own row until then), over the same replies block.
+//   - The box, what to show, the order, the folds and the report are BV.listTools (0.128.5, the charter's principle 8):
+//     the box ranks by his own words (every word typed in what he wrote first, some of them next, the rest after), then
+//     the order chosen. Twenty at a time; show older adds twenty.
+//   - At 1400 px the page is the thread page's two columns (0.128.5, principle 9): the band and the answers in the main
+//     one, the tools, Waiting for Claude's reply (open there) and Never answered in the side one. Below 980 px it is one
+//     column in the order it had: the band, the tools, the waiting fold, the answers, Never answered at the foot.
+// Data: GET /api/exchanges (part_replies.py) for what he wrote and what came back; GET /api/projects (the ledgers, the
+// same read BV.ledger primes on every page) for the items the cards draw. POST /api/exchanges/seen keeps the visit
+// first, so new marks the replies that came since the page was last opened (ten minutes count as one visit).
+const { esc } = BV;
+const $ = s => document.querySelector(s);
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : (ws || w + "s")}`;
+const PAGE = 20;
+const XPRESS = { note: "note", answer: "answered", notepad: "notepad", upload: "upload", thread: "reply" };
+let D = null, ITEMS = new Map(), ROWS = [], SHOWN = PAGE;
+
+// ---- time words, from the stamps the server sends ("YYYY-MM-DD HH:MM", or a day alone) ----
+const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/.exec(String(s || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null; };
+const hasTime = s => /\d{2}:\d{2}$/.test(String(s || ""));
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function dayWords(key) {
+  const d = parse(key); if (!d) return "Earlier";
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((t - d) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return d.toLocaleDateString(undefined, { weekday: "long", month: "numeric", day: "numeric" });   // computed, never written from memory
+}
+const isoOf = s => String(s || "").replace(" ", "T");
+
+// ---- the rows: one per item however often he wrote on it, one per note on no list ----
+const itemKey = e => e.project && e.id ? e.project + "/" + e.id : "";
+const slugOf = href => { const m = /[?&]subject=([^&#]+)/.exec(String(href || "")); return m ? decodeURIComponent(m[1]).replace(/^.*\//, "").replace(/\.md$/, "") : ""; };
+function xKey(e) {   // the key the replies block draws a note on no list under: its thread, its note, or the file and its time
+  if (e.kind === "thread") return "thread/" + (slugOf(e.about && e.about.href) || e.at);
+  if (e.kind === "notepad" && e.about && e.about.file) return "notepad/" + e.about.file;
+  return (e.kind || "note") + "/" + e.at + " " + ((e.about && e.about.title) || "");
+}
+function build() {
+  const rows = new Map(), more = {};
+  const take = (e, where) => {
+    const ik = itemKey(e), it = ik && ITEMS.get(ik);
+    const key = it ? "i:" + ik : "x:" + xKey(e);
+    let r = rows.get(key);
+    if (!r) { r = { key, item: it || null, ik, xk: it ? "" : xKey(e), list: [], where: new Set() }; rows.set(key, r); }
+    r.list.push(e); r.where.add(where);
+    // the reply goes to the card's (or the row's) replies block; an answered question to Claude shows its answer on the card.
+    // A row on no list has no list to read a code against, so a reply that opens with one ("T-0130 · Closed.") reads
+    // from its words.
+    if (e.reply && XPRESS[e.kind]) {
+      const k = it ? ik : r.xk, reply = it ? e.reply : String(e.reply).replace(/^\s*[TQ]-\d{4}\s*[·:]\s*/, "");
+      (more[k] = more[k] || []).push({ at: e.at, press: XPRESS[e.kind], yours: e.yours || "", replyAt: e.replyAt, reply });
+    }
+  };
+  for (const e of D.replies || []) take(e, "reply");
+  for (const e of D.waiting || []) take(e, "wait");
+  for (const e of D.unanswered || []) take(e, "old");
+  BV.exchange.add(more);
+  ROWS = [...rows.values()].map(r => {
+    const replied = r.list.filter(e => e.reply);
+    r.when = replied.map(e => e.replyAt || e.at).concat(r.list.map(e => e.at)).sort().pop() || "";
+    r.replyAt = replied.map(e => e.replyAt || "").sort().pop() || "";
+    r.isNew = replied.some(e => e.new);
+    r.section = r.where.has("wait") ? "wait" : replied.length ? "reply" : "old";
+    r.sentAt = r.list.filter(e => !e.reply).map(e => e.at).sort().pop() || "";
+    // what the box reads: his words first, then what it was about and what Claude said
+    const it = r.item || {};
+    const mineQ = it.kind === "question" && (it.owner || "") === BV.owner;
+    r.his = (r.list.map(e => e.yours || "").join(" \n ") + (mineQ ? " \n " + (it.text || "") : "")).toLowerCase();
+    r.rest = [it.text, it.answer, it.note, ...r.list.map(e => [e.reply, e.about && e.about.title, e.about && e.about.where].join(" "))].join(" \n ").toLowerCase();
+    return r;
+  });
+}
+
+// ---- the list tools (BV.listTools): the box, what to show, the order, the folds, the report ----
+const stamp = r => r.replyAt || r.when || "";
+// 0.128.7 (the third look, principle 7): the report's words go through the same door the cards' do (BV.ledger.words): a
+// list code reads as the item it names, a path as the file's name, a time in UTC as the time here. It held 58 list codes
+// and 13 file paths before.
+const reportWords = (s, project) => BV.ledger.words ? BV.ledger.words(String(s || ""), project || "")
+  : String(s || "").replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, (m, t) => BV.plainName(t)).replace(/\s+/g, " ").trim();
+const clockOf = d => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}${d.getHours() < 12 ? "am" : "pm"}`;
+const whenOf = s => { const d = parse(s); return d ? `${d.getMonth() + 1}/${d.getDate()}${hasTime(s) ? " at " + clockOf(d) : ""}` : ""; };
+const WROTE_WORDS = { notepad: "From your notepad.", upload: "A file you dropped.", thread: "A reply on the whole thread." };
+function reportRow(r) {
+  const it = r.item, e0 = r.list[0] || {}, pj = it ? r.ik.split("/")[0] : "";
+  const about = it ? reportWords(it.text, pj) : reportWords((e0.about && e0.about.title) || "something you wrote");
+  const where = it ? `${it.kind === "question" ? "A question" : "A task"} on ${it.label || pj}.` : (WROTE_WORDS[e0.kind] || "Something you wrote.");
+  const lines = r.list.slice().sort((a, b) => String(a.at).localeCompare(String(b.at))).map(e =>
+    `- You, ${whenOf(e.at)}: ${reportWords(e.yours, pj) || (e.kind === "ask" ? "the question above" : "your press")}`
+    + (e.reply ? `\n- Claude, ${whenOf(e.replyAt)}: ${reportWords(String(e.reply).replace(/^\s*[TQ]-\d{4}\s*[·:]\s*/, ""), pj)}` : "\n- No reply yet."));
+  return `### ${about.length > 160 ? about.slice(0, 158).replace(/\s+\S*$/, "") + "…" : about}\n\n${where}\n\n${lines.join("\n")}`;
+}
+const LT = BV.listTools({
+  page: "replies", box: $("#q"), focus: true,
+  fields: [r => r.his, r => r.rest],   // his own words count most
+  show: [{ key: "", words: "everything" },
+         { key: "new", words: "what is new", test: r => r.isNew, none: "Nothing new came back since you last looked." },
+         { key: "tasks", words: "tasks", test: r => !!r.item && r.item.kind !== "question", none: "No task of yours has an answer in the last 45 days." },
+         { key: "questions", words: "questions", test: r => !!r.item && r.item.kind === "question", none: "No question has an answer in the last 45 days." },
+         { key: "notes", words: "notes and files", test: r => !r.item, none: "No notepad note, dropped file or reply on a thread has an answer in the last 45 days." }],
+  order: [{ key: "", words: "newest first", cmp: (a, b) => String(stamp(b)).localeCompare(String(stamp(a))) },
+          { key: "oldest", words: "oldest first", cmp: (a, b) => String(stamp(a)).localeCompare(String(stamp(b))) }],
+  report: { title: "Replies", file: "replies", row: reportRow, sections: () => {
+    const keep = LT.keep(ROWS), hits = LT.find(keep);
+    if (hits) return [{ title: "Found", rows: hits }];
+    return [{ title: "Answers", rows: LT.sort(keep.filter(r => r.section === "reply")) },
+            { title: "Waiting for Claude's reply", rows: keep.filter(r => r.section === "wait") },
+            { title: "Never answered", rows: keep.filter(r => r.section === "old") }];
+  } },
+  change: () => { SHOWN = PAGE; paint(); }
+});
+
+// ---- drawing one row ----
+const flat = s => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+function cardOf(r) {
+  // reply: the card's own reply press on every card here, a question's too, so what Claude said is answered where it is read
+  const it = r.item, opts = { project: r.ik.split("/")[0], reply: true };
+  if (r.isNew && r.replyAt) opts.fresh = { why: "replied", at: isoOf(r.replyAt) };
+  // an answered question whose answer is the "you answered" line of its replies block: drawn once, in the block
+  const ans = flat(it.answer);
+  if (it.kind === "question" && it.mark !== "?" && ans && r.list.some(e => e.kind === "answer" && e.reply && flat(e.yours).slice(0, 80) === ans.slice(0, 80)))
+    opts.answerInReplies = true;
+  if (r.section !== "reply" && r.sentAt) opts.foot = `<p class="wwait">no reply yet · ${esc(BV.wrote.sent(r.sentAt))}</p>`;
+  return BV.card(it, opts);
+}
+// a note on no list: the one part for what he wrote on no list (BV.wrote), under the key its replies were handed
+function wroteOf(r) {
+  const e = r.list[0], newest = r.list.slice().sort((a, b) => String(b.replyAt || b.at).localeCompare(String(a.replyAt || a.at)))[0] || e;
+  // 0.128.7: a reply on a whole thread is answered here, with the thread's own reply (the row's reply option)
+  return BV.wrote({ kind: e.kind, key: r.xk, about: e.about, yours: newest.yours || "", sentAt: newest.at },
+    { fresh: r.isNew && r.replyAt ? { why: "replied", at: isoOf(r.replyAt) } : undefined, waiting: r.section !== "reply" || undefined,
+      reply: e.kind === "thread" || undefined });
+}
+const rowOf = r => r.item ? cardOf(r) : wroteOf(r);
+
+// ---- the page ----
+function paint() {
+  if (!D) return;
+  const keep = LT.keep(ROWS), hits = LT.find(keep), filtered = LT.show.key !== "";
+  const wait = keep.filter(r => r.section === "wait").sort((a, b) => String(a.sentAt).localeCompare(String(b.sentAt)));
+  const old = keep.filter(r => r.section === "old").sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt)));
+  const all = ROWS.filter(r => r.section === "reply"), answers = LT.sort(keep.filter(r => r.section === "reply"));
+  const nNew = all.filter(r => r.isNew).length;
+  // the line under the box: how many there are, how many are new, or how many the box found
+  $("#sum").textContent = hits ? (hits.length ? `${hits.length} found` : "")
+    : all.length ? `${filtered ? `${answers.length} of ` : ""}${plural(all.length, "answer")}${nNew ? ` · ${nNew} new` : ""}` : "";
+  $("#crumb").textContent = nNew ? `${nNew} new` : "";
+  // what waits, and what was never answered: folds, drawn only when there is something, and not while searching. Waiting
+  // is open on a wide window, where it has the side column; both stay the way he leaves them.
+  $("#waitBox").innerHTML = LT.fold("waitFold", "Waiting for Claude's reply", hits ? "" : wait.map(rowOf).join(""),
+    { n: wait.length, open: "wide", hidden: !!hits || !wait.length, list: "waitList" });
+  $("#oldBox").innerHTML = LT.fold("oldFold", "Never answered", hits ? "" : old.map(rowOf).join(""),
+    { n: old.length, hidden: !!hits || !old.length, list: "oldList" });
+  // the answers: by day while nothing is typed, in the box's order while something is
+  const rows = hits || answers, shown = rows.slice(0, SHOWN);
+  let html = "";
+  if (hits) html = shown.length ? `<ol class="tcs">${shown.map(rowOf).join("")}</ol>`
+    : `<p class="none">Nothing you wrote or Claude answered has all of those words${filtered ? ` among ${esc(LT.show.words)}` : ""}.</p>`;
+  else if (!shown.length) html = filtered && all.length ? `<p class="none">${esc(LT.show.none || "Nothing here.")} <button type="button" class="linkish" data-showall="1">show everything</button></p>`
+    : wait.length || old.length ? `<p class="none">No answers yet in the last 45 days.</p>`
+    : `<p class="none">Nothing yet. What you write to Claude lands here with its reply: a reply on a task on <a href="/">Today</a>, an answer, the notepad at the bottom left.</p>`;
+  else {
+    let day = null, open = false;
+    for (const r of shown) {
+      const d = parse(r.replyAt), k = d ? dayKey(d) : "earlier";
+      if (k !== day) { if (open) html += `</ol>`; html += `<p class="glabel">${esc(dayWords(k))}</p><ol class="tcs">`; open = true; day = k; }
+      html += rowOf(r);
+    }
+    if (open) html += `</ol>`;
+  }
+  $("#list").innerHTML = html;
+  $("#moreRow").hidden = rows.length <= SHOWN;
+  $("#older").textContent = hits ? "show more" : LT.order.key === "oldest" ? "show newer" : "show older";
+  if (BV.ledger && BV.ledger.repaint) BV.ledger.repaint(document);
+  settleSoon();
+}
+// a code no read list answers to reads as words, here and in the replies blocks that fill in after the paint
+let settleTimer = 0;
+const settleSoon = () => { clearTimeout(settleTimer); settleTimer = setTimeout(() => { if (BV.ledger && BV.ledger.settle) BV.ledger.settle($("#main")); }, 120); };
+new MutationObserver(settleSoon).observe($("#main"), { childList: true, subtree: true });
+
+function copyPage() {
+  // a shared copy holds no owner's inbox: the page says so from the person's side, and draws no box and no tools
+  $("#q").hidden = true; $("#sum").textContent = ""; $("#tools").hidden = true;
+  $("#list").innerHTML = `<p class="none">Nothing here: replies stay in the brain they were written in.</p>`;
+}
+
+async function read(fresh) {
+  const ex = fetch("/api/exchanges", { cache: "no-store" }).then(async r => { const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || "the server answered " + r.status); return j; });
+  const led = (fresh ? BV.day.load() : BV.ledger.prime()).catch(() => null);
+  const [x, p] = await Promise.all([ex, led]);
+  D = x;
+  ITEMS = new Map();
+  for (const pj of (p && p.projects) || []) {
+    if (!pj.exists) continue;
+    for (const g of pj.groups || []) for (const i of g.items || []) ITEMS.set(pj.id + "/" + i.id, Object.assign({}, i, { project: pj.id, label: pj.short || pj.name || pj.id }));
+  }
+  build();
+}
+
+async function load() {
+  // the visit first, so new marks what came since the page was last opened
+  try { await fetch("/api/exchanges/seen", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); } catch (e) { /* new falls back to the start of today */ }
+  try { await read(false); }
+  catch (e) { D = null; $("#list").innerHTML = `<p class="none">The replies could not be read: ${esc(e.message || e)}</p>`; return; }
+  if (D.copy) return copyPage();
+  $("#tools").innerHTML = LT.html(); LT.wire($("#tools"));
+  paint();
+}
+// after a press on a card: read the ledgers and the replies again, keep the place on the page
+async function reload() {
+  const m = $("#main"), top = m ? m.scrollTop : 0;
+  try { await read(true); } catch (e) { return; }
+  paint();
+  if (m) m.scrollTop = top;
+}
+
+// ---- presses ----
+$("#older").addEventListener("click", () => { SHOWN += PAGE; paint(); });
+document.addEventListener("click", e => {
+  // an empty choice of what to show: one press back to everything
+  if (e.target.closest && e.target.closest("[data-showall]")) { e.preventDefault(); const s = document.querySelector('#tools select[data-lt="show"]'); if (s) { s.value = ""; s.dispatchEvent(new Event("change", { bubbles: true })); } }
+});
+document.addEventListener("keydown", e => { if (!BV.typing(e) && e.key === "Escape") $("#drawer").hidden = true; });
+// the card's presses are the card's own (reply, done, hold, answer, open it again), then the page reads itself back
+BV.card.wire(document, { after: async () => { await reload(); } });
+BV.undo.onChange(async () => { await reload(); });
+load();
+</script>
+</body>
+</html>

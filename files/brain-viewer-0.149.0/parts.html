@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parts of the brain</title>
+<link rel="stylesheet" href="/static/viewer-tokens.css">
+<link rel="icon" type="image/png" href="/static/sun-favicon.png">
+<style>
+  /* layout only; every color and font comes from viewer-tokens.css */
+  body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .stage { flex: 1; position: relative; min-height: 0; overflow: hidden; display: flex; }
+  main { flex: 1; overflow: auto; overflow-x: hidden; padding: 22px 34px 90px; }
+  /* while a file is open beside it, the page keeps to the room the side panel leaves, as on People */
+  .stage:has(> aside.drawer:not([hidden]):not(.wide)) > main { margin-right: var(--bv-drawer-w, min(600px, 62%)); }
+  .sheet { max-width: 980px; margin: 0 auto; }
+  .none { margin: 6px 0 10px; font-size: 14px; color: var(--muted); }
+
+  /* ---- the list: the brain's own card, then each area as a fold of rows (the search's row, BV.search.row) ---- */
+  .findrow { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
+  .findrow input[type=search] { flex: 0 1 320px; font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+  .findrow .tools { flex: 1 1 auto; }
+  .plist.fsres { position: static; z-index: auto; width: auto; max-height: none; overflow: visible; background: none; border: 0; box-shadow: none; padding: 0; }
+  .plist ol.tcs, .plist .ptop { list-style: none; margin: 0; padding: 6px; border: 1px solid var(--rule); border-radius: var(--radius-lg); box-shadow: var(--frame); background: var(--surface); }
+  .plist .ptop { margin: 0 0 22px; }
+  .plist .fsrow { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; }
+  .plist .fsrow .k { display: none; }
+  .plist .fsrow .t { grid-column: 1; font-family: var(--font-display); font-size: 15.5px; }
+  .plist .fsrow .w { grid-column: 1; }
+  .plist .fsrow .s { grid-column: 1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px; }
+  .plist .ptop .fsrow .t { font-size: 19px; }
+  .plist li + li { border-top: 1px solid var(--rule-soft); }
+  .plist details.lt-fold > summary { font-family: var(--font-display); font-size: 17px; color: var(--ink); }
+  .plist .empty { padding: 8px 10px; }
+
+  /* 0.145.0: a row's quiet mark per level, how many of each of the four levels' facets its card has written */
+  .plist li, .plist .prow { position: relative; }
+  .plist .pfill { position: absolute; right: 12px; top: 11px; display: flex; gap: 3px; align-items: flex-end; pointer-events: auto; }
+  .plist .pfill i { display: block; width: 6px; height: 13px; border-radius: 1px; box-shadow: inset 0 0 0 1px var(--rule);
+    background: linear-gradient(to top, var(--accent) var(--f), transparent var(--f)); opacity: .8; }
+  .plist .fsrow .t, .plist .fsrow .s { padding-right: 46px; }
+  /* 0.146.0: an area's head that opens its own card, with that card's mark per level at the right of the line */
+  .plist details.lt-fold > summary:has(> a.lt-fold-a) { position: relative; padding-right: 46px; }
+  .plist details.lt-fold > summary a.lt-fold-a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--rule); }
+  .plist details.lt-fold > summary a.lt-fold-a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .plist details.lt-fold > summary .pfill { top: 50%; right: 19px; transform: translateY(-50%); }   /* in line with the rows' marks */
+
+  /* ---- one part (0.145.0, brain-viewer T-0554): its head, then the four levels, each a numbered piece of its own on a
+     panel; its lead on the panel, its back opened in place under the lead, each facet and each line a piece of its own on a
+     card; the record one quiet fold at the end. The box tokens (--panel, --card, --hair, --round) are viewer-tokens.css's,
+     as the call page's chapters use them. ---- */
+  .phead { display: flex; align-items: baseline; gap: 12px; margin: 0 0 4px; }
+  .phead .spacer { flex: 1; }
+  .partcard h2.pname { font-family: var(--font-display); font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
+  .partcard .pplace { margin: 0 0 4px; color: var(--ink-soft); font-size: 14px; }
+  .partcard .pplace .pl, .partcard .flabel { font-family: var(--font-ui); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .partcard .pplace .pl { margin-right: 4px; }
+  .partcard .pplace .sep { color: var(--muted); }
+  .partcard .pbacks { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+  .partcard .pbacks .btn { font-size: 12.5px; padding: 3px 11px; color: var(--ink-soft); }
+
+  /* a level: a panel of its own, its number and its name in the title lettering */
+  .partcard section.igroup.plevel { background: var(--panel); border-radius: var(--round); padding: 16px 24px 14px; margin: 0 0 16px; }
+  .partcard .igroup-h { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-title); font-size: 26px; line-height: 1.1;
+    font-weight: 400; color: var(--accent); margin: 0 0 12px; }
+  .partcard .igroup-n { font-family: var(--font-display); font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .partcard .pfacet { margin: 0; min-width: 0; }
+  .partcard .pfacet .flabel { display: block; margin: 0 0 5px; }
+  .partcard .fval { color: var(--ink-soft); line-height: 1.5; overflow-wrap: anywhere; }
+  .partcard .fval article.md { border: 0; padding: 0; background: none; box-shadow: none; max-width: none; font-size: inherit; }   /* a facet's words, not a document's frame */
+  .partcard .fval article.md > :first-child { margin-top: 0; }
+  .partcard .fval article.md > :last-child { margin-bottom: 0; }
+  .partcard .fval article.md ul { padding-left: 20px; margin: 2px 0; }
+  /* the lead, the quick view: on the panel itself, the size of reading */
+  .partcard section.plevel > .pfacet + .pfacet { margin-top: 12px; }
+  .partcard section.plevel > .pfacet > .fval { font-size: 16.5px; line-height: 1.55; color: var(--ink); max-width: 76ch; }
+  .partcard .inone { margin: 0; font-size: 14px; }
+
+  /* a level's back, one press under its lead; what it holds sits as cards on the panel */
+  .partcard details.igroup-fold { margin: 14px 0 0; border-top: 1px solid var(--hair); padding: 8px 0 0; }
+  .partcard details.igroup-fold > summary { cursor: pointer; list-style: none; display: inline-flex; gap: 8px; align-items: baseline;
+    font-family: var(--font-display); font-size: 15px; color: var(--ink-soft); padding: 2px 0; }
+  .partcard details.igroup-fold > summary::-webkit-details-marker { display: none; }
+  .partcard details.igroup-fold > summary::before { content: "\25B8"; color: var(--ink-soft); font-size: 12px; font-family: var(--font-ui); }
+  .partcard details.igroup-fold[open] > summary::before { content: "\25BE"; }
+  .partcard details.igroup-fold > summary:hover { color: var(--accent); }
+  .partcard details.igroup-fold > summary .meta { font-family: var(--font-ui); font-size: 12.5px; }
+  .partcard .igroup-foldbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 10px 0 4px; }
+  .partcard .igroup-foldbody > .pfacet, .partcard .isub > .pfacet { background: var(--card); border-radius: 8px; padding: 10px 14px 12px; }
+  .partcard .igroup-foldbody > .pf-section, .partcard .igroup-foldbody > .pf-lines, .partcard .igroup-foldbody > .isub { grid-column: 1 / -1; }
+  .partcard .igroup-foldbody > .pf-lines, .partcard .isub > .pf-lines { background: none; padding: 0; }
+  .partcard .igroup-foldbody .fval { font-size: 14.5px; }
+
+  /* a cluster of the tool's back: its name, then its facets side by side, the long ones across */
+  .partcard .isub { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; grid-column: 1 / -1; }
+  .partcard .isub > .isub-h { grid-column: 1 / -1; font-family: var(--font-display); font-size: 16.5px; font-weight: 400; color: var(--ink);
+    margin: 4px 0 -2px; padding: 10px 0 0; border-top: 1px solid var(--hair); }
+  .partcard .igroup-foldbody > .isub:first-child > .isub-h { border-top: 0; padding-top: 0; }
+  .partcard .isub > .pf-section, .partcard .isub > .pf-lines, .partcard .isub > .pf-paths, .partcard .isub > .pf-list { grid-column: 1 / -1; }
+  /* a short facet and the words after it share a row (where it exists, and its note) */
+  .partcard .isub > .pf-choice + .pf-section, .partcard .isub > .pf-text + .pf-section, .partcard .isub > .pf-date + .pf-section { grid-column: span 3; }
+  .partcard .fchips { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  .partcard .pchip { background: var(--panel); border-radius: 6px; padding: 2px 9px; font-size: 14px; }
+  .partcard .pchoice { font-family: var(--font-display); font-size: 15px; color: var(--ink); }
+  /* 0.146.1: a home outside the brain's folder, said in words with its path, no press */
+  .partcard .poutside { color: var(--muted); font-size: 13.5px; }
+  .partcard .poutside code { color: var(--ink-soft); }
+
+  /* a line: a piece of its own, with its address; lines side by side */
+  .partcard ol.plines { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px 12px; }
+  .partcard .pline { background: var(--card); border-radius: 8px; padding: 10px 14px 11px; min-width: 0; }
+  .partcard .pline[hidden] { display: none; }
+  .partcard .plhead { display: flex; align-items: baseline; gap: 6px 8px; flex-wrap: wrap; margin: 0 0 4px; }
+  .partcard .plname { font-weight: 700; color: var(--ink); font-size: 14.5px; }
+  .partcard .pltext { font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .partcard .plfoot { margin: 7px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); font-style: italic; }
+  .partcard .paddr { font-family: var(--font-mono); font-size: 11px; color: var(--muted); border: 1px solid var(--rule-soft); border-radius: 3px; padding: 0 5px; font-style: normal; }
+  .partcard .ptag { font-family: var(--font-mono); font-size: 11px; letter-spacing: .03em; color: var(--ink-soft); background: var(--panel); border-radius: 3px; padding: 1px 6px; font-style: normal; white-space: nowrap; }
+  .partcard .plplace { font-style: italic; color: var(--accent); font-size: 13.5px; }
+  .partcard .plhead > .plname, .partcard .plhead > .plplace { flex: 1 1 180px; min-width: 0; }   /* beside the address, wrapping there */
+
+  /* what comes in and what goes out: in on one side, the part between, out on the other */
+  .partcard section.igroup.pflow { display: grid; grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr); align-items: start; }
+  .partcard section.pflow > * { grid-column: 1 / -1; }
+  .partcard section.pflow > .pf-in { grid-column: 1; grid-row: 2; }
+  .partcard section.pflow > .pf-out { grid-column: 3; grid-row: 2; }
+  .partcard section.igroup.pflow > .pfacet { margin-top: 0; }
+  .partcard section.pflow > .pflow-mid { grid-column: 2; grid-row: 2; align-self: center; display: flex; align-items: center; gap: 6px; padding: 18px 10px 0; }
+  .partcard .pflow-node { flex: 1; background: var(--card); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--accent); padding: 10px 12px;
+    font-family: var(--font-display); font-size: 14px; line-height: 1.35; text-align: center; color: var(--ink); }
+  .partcard .pflow-arrow { color: var(--accent); font-size: 20px; line-height: 1; }
+  .partcard section.pflow > .pfacet ol.plines { grid-template-columns: minmax(0, 1fr); }
+
+  /* how it has changed: a dated list, each change tagged with the level it changed at */
+  .partcard .pf-change ol.plines { grid-template-columns: minmax(0, 1fr); gap: 0; background: var(--card); border-radius: 8px; padding: 4px 14px; }
+  .partcard .pf-change .pline { background: none; border-radius: 0; padding: 9px 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 14px; }
+  .partcard .pf-change .pline:not([hidden]) ~ .pline:not([hidden]) { border-top: 1px solid var(--hair); }
+  .partcard .pf-change .plhead { grid-row: 1 / span 2; align-items: baseline; align-content: flex-start; gap: 4px 5px; margin: 2px 0 0; }
+  .partcard .pf-change .plevel { color: var(--accent); }
+  .partcard .plwhy { margin: 3px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .partcard .plwl { font-family: var(--font-ui); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; margin-right: 4px; }
+  .partcard .plevels { margin: 0 0 8px; }
+  .partcard .pf-change .pline[hidden] { display: none; }
+
+  /* the record: where the card's words came from, one quiet fold after the levels */
+  .partcard section.igroup.ifolded { margin: 22px 0 0; padding: 0; }
+  .partcard section.ifolded > details.igroup-fold { margin: 0; border-top: 1px solid var(--rule-soft); padding: 8px 0 0; }
+  .partcard section.ifolded .igroup-h { display: inline; font-family: var(--font-ui); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0; }
+  .partcard section.ifolded .igroup-foldbody { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .partcard section.ifolded .igroup-foldbody > .pfacet { background: none; padding: 0; }
+  .partcard section.ifolded .fval { font-size: 13.5px; color: var(--ink-soft); }
+
+  /* ---- the tree (0.147.0, 2026-12-09): the brain at the root, its areas, their parts, each part's four levels, and under
+     its connections the pieces it receives from and hands on to, each node opening and closing in place. A family tree
+     read top down: each node hangs from its parent's line by an elbow, the line runs on past it to the next one. ---- */
+  .sheet.wide { max-width: 1180px; }
+  .findrow .views { margin-right: 4px; }
+  /* 0.147.3: one slim row, the two switches, then each material's dot and its name and the two ways a piece travels; the
+     longer words on each, one small press away (and on the pointer), closed at first */
+  .treerow { position: sticky; top: -22px; z-index: 2; background: var(--bg); padding: 5px 0; margin: -8px 0 8px;
+    border-bottom: 1px solid var(--rule-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .treerow .views button { padding: 3px 12px; }
+  .treerow .pmatlegend { flex: 1 1 auto; gap: 4px 13px; }
+  .treerow .pml { gap: 5px; white-space: nowrap; }
+  .treerow .pml-long { display: none; color: var(--muted); }
+  .treerow.explain .pml-long { display: inline; }
+  .treerow .pml-sep { width: 1px; height: 14px; background: var(--rule); }
+  .treerow .pml-travel { font-style: italic; color: var(--ink-soft); }
+  .treerow .pml-more { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; border-bottom: 1px dotted var(--rule); }
+  .treerow .pml-more:hover, .treerow .pml-more:focus-visible { color: var(--accent); border-bottom-color: var(--accent); outline: none; }
+  .ptree, .ptree ul { list-style: none; margin: 0; padding: 0; }
+  .ptree { margin: 4px 0 0; --tn-line: color-mix(in srgb, var(--rule) 80%, transparent); --elbow: 18px; }
+  .ptree li.tn { position: relative; }
+  /* a part, a station's part or a piece out of sight is not laid out until it scrolls near (everything opened at once is
+     tens of thousands of elements, and the page's own measures, such as where the Send circle sits, read the layout) */
+  .ptree li.tn-part, .ptree li.tn-piece, .ptree li.tn-area, .ptree li.tn-station { content-visibility: auto; contain-intrinsic-size: auto 90px; }
+  .ptree ul.tn-kids { margin-left: 11px; }
+  .ptree ul.tn-kids > li.tn { padding-left: 21px; }
+  /* the elbow from the parent's line to this node, and the line on past it to the next node */
+  .ptree ul.tn-kids > li.tn::before { content: ""; position: absolute; left: 0; top: 0; width: 21px; height: var(--elbow);
+    border-left: 1.5px solid var(--tn-line); border-bottom: 1.5px solid var(--tn-line); border-bottom-left-radius: 8px; pointer-events: none; }
+  .ptree ul.tn-kids > li.tn:not(:last-child)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    border-left: 1.5px solid var(--tn-line); pointer-events: none; }
+  /* an open node's own line, from its press down past its words to its first child */
+  .ptree li.tn.open.haskids > .tn-h { position: relative; }
+  .ptree li.tn.open.haskids > .tn-h::after { content: ""; position: absolute; left: 11px; top: 29px; bottom: 0;
+    border-left: 1.5px solid var(--tn-line); pointer-events: none; }
+  .ptree .tn-h { display: flex; align-items: flex-start; gap: 6px; padding: 5px 0; }
+  /* a node's press: a knot on the line, hollow while closed, filled while open */
+  .ptree .tn-t { flex: none; width: 22px; height: 22px; margin: 2px 0 0; padding: 0; border: 1.5px solid var(--tn-line); border-radius: 50%;
+    background: var(--bg); color: var(--ink-soft); cursor: pointer; font-size: 9px; line-height: 19px; text-align: center; position: relative; z-index: 1; }
+  .ptree .tn-t::before { content: "\25B6"; display: inline-block; margin-left: 2px; }
+  .ptree li.tn.open > .tn-h > .tn-t { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+  .ptree li.tn.open > .tn-h > .tn-t::before { content: "\25BC"; margin-left: 0; }
+  .ptree .tn-t:hover, .ptree .tn-t:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+  .ptree li.tn.open > .tn-h > .tn-t:hover, .ptree li.tn.open > .tn-h > .tn-t:focus-visible { color: var(--surface); background: var(--accent-deep); }
+  .ptree .tn-t.tn-dot { cursor: default; border: 0; background: none; }
+  .ptree .tn-t.tn-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0; border-radius: 50%; border: 1.5px solid var(--tn-line); background: var(--bg); vertical-align: 0; }
+  .ptree .tn-b { flex: 1; min-width: 0; max-width: 940px; }
+  .ptree .tn-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; min-height: 24px; }
+  .ptree .tn-name { font-family: var(--font-display); color: var(--ink); line-height: 1.35; }
+  .ptree [data-toggle], .ptree li.tn:not(.leaf) > .tn-h .ppiece-name { cursor: pointer; }
+  .ptree [data-toggle]:hover, .ptree li.tn:not(.leaf) > .tn-h .ppiece-name:hover { color: var(--accent); }
+  .ptree .tn-num { font-family: var(--font-display); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ptree .tn-count { font-size: 12.5px; color: var(--muted); }
+  /* 0.147.3: open all, close all and page are in sight on every node, quiet (muted words, no box) so the node's name leads;
+     on the pointer or the keys they come up in full */
+  .ptree .tn-tools { margin-left: auto; display: inline-flex; gap: 4px; align-items: baseline; }
+  .ptree .tn-tools button, .ptree .tn-tools a { font: inherit; font-size: 12px; padding: 1px 8px; border: 1px solid transparent; border-radius: var(--radius);
+    background: transparent; color: var(--muted); cursor: pointer; text-decoration: none; white-space: nowrap; transition: color .12s, border-color .12s, background-color .12s; }
+  .ptree .tn-h:hover > .tn-b > .tn-line > .tn-tools :is(button, a), .ptree .tn-h:focus-within > .tn-b > .tn-line > .tn-tools :is(button, a) {
+    border-color: var(--rule-soft); background: var(--surface); color: var(--ink-soft); }
+  .ptree .tn-tools button:hover, .ptree .tn-tools a:hover, .ptree .tn-tools :is(button, a):focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+  .ptree .tn-lead { margin: 2px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); max-width: 82ch; }
+  .ptree .tn-more { margin: 8px 0 2px; }
+  .ptree .tn-wait .none, .ptree .tn-none .none { margin: 2px 0; font-size: 13px; }
+  .ptree .pfill { position: static; display: inline-flex; vertical-align: -1px; }
+  .ptree .pfill i { display: block; width: 6px; height: 12px; border-radius: 1px; box-shadow: inset 0 0 0 1px var(--rule);
+    background: linear-gradient(to top, var(--accent) var(--f), transparent var(--f)); opacity: .8; }
+  .ptree .pfill { gap: 3px; align-items: flex-end; }
+
+  /* the brain, the root */
+  .ptree li.tn-brain > .tn-h .tn-name { font-size: 24px; color: var(--accent); }
+  .ptree li.tn-brain > .tn-h .tn-lead { font-size: 15px; color: var(--ink); }
+  /* an area: its name on a panel */
+  .ptree li.tn-area > .tn-h > .tn-b { background: var(--panel); border-radius: 8px; padding: 6px 14px 7px; }
+  .ptree li.tn-area > .tn-h .tn-name { font-size: 18px; }
+  /* a part, and a part reached as a connected piece: a card of its own */
+  .ptree li.tn-part > .tn-h > .tn-b, .ptree li.tn-piece > .tn-h > .tn-b { background: var(--card); border-radius: 8px; padding: 6px 12px 7px;
+    box-shadow: inset 0 0 0 1px var(--hair); }
+  .ptree li.tn-part > .tn-h .tn-name { font-size: 16px; }
+  .ptree li.tn-part > .tn-h .tn-lead { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ptree li.tn-part.open > .tn-h .tn-lead { display: none; }   /* open, its Purpose level says it */
+  /* a level: its number and its name in the title lettering, its lead drawn as the part's page draws it */
+  .ptree li.tn-level > .tn-h .tn-name { font-family: var(--font-title); font-size: 20px; line-height: 1.1; color: var(--accent); }
+  .ptree .partcard section.igroup.plevel, .ptree .partcard section.igroup { background: none; padding: 0; margin: 0; border-radius: 0; }
+  .ptree .partcard .igroup-h { display: none; }
+  .ptree .partcard section.plevel > .pfacet > .fval { font-size: 14.5px; }
+  .ptree .partcard section.pflow > .pflow-mid { padding-top: 14px; }
+  .ptree .partcard .igroup-foldbody, .ptree .partcard .isub { padding-top: 4px; }
+  .ptree .partcard .isub > .isub-h:first-child { border-top: 0; padding-top: 0; }
+  .ptree .tn-more .partcard section.igroup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  .ptree .tn-more .partcard section.igroup > .pfacet { background: var(--card); border-radius: 8px; padding: 10px 14px 12px; margin: 0; }
+  .ptree .tn-more .partcard section.igroup > .pfacet + .pfacet { margin-top: 0; }
+  .ptree .tn-more .partcard section.igroup > .pf-section, .ptree .tn-more .partcard section.igroup > .pf-lines,
+  .ptree .tn-more .partcard section.igroup > .isub { grid-column: 1 / -1; }
+  .ptree .tn-more .partcard section.igroup > .pf-lines { background: none; padding: 0; }
+  /* a level's lead shows the first line of each of its lists, the rest one press away (its own press, apart from what the
+     level opens into) */
+  .ptree li.tn-level:not(.tn-full) > .tn-h .tn-lead ol.plines > li:nth-child(n+2) { display: none; }
+  .ptree li.tn-level:not(.tn-full) > .tn-h .tn-lead .fval article.md > ol > li:nth-child(n+2) { display: none; }
+  .ptree .tn-hid { font: inherit; font-size: 12.5px; color: var(--muted); font-style: italic; cursor: pointer; background: none; border: 0; padding: 0;
+    border-bottom: 1px dotted var(--rule); }
+  .ptree .tn-hid:hover, .ptree .tn-hid:focus-visible { color: var(--accent); border-bottom-color: var(--accent); outline: none; }
+  /* what it receives and what it hands on */
+  .ptree li.tn-side > .tn-h .tn-name { font-family: var(--font-ui); font-size: 11.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-soft); }
+  .ptree .tn-mats { display: inline-flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+  .ptree .tn-mats span { display: inline-flex; gap: 4px; align-items: center; }
+  /* a connected piece: the color of what it hands over down its left edge */
+  .ptree li.tn-piece > .tn-h > .tn-b { padding: 6px 12px 7px 0; overflow: hidden; }
+  .ptree li.tn-piece .ppiece { border-left: 4px solid var(--mat-c, var(--rule-soft)); padding-left: 11px; margin: -6px 0 -7px; padding-top: 6px; padding-bottom: 7px; }
+  .ptree li.tn-piece .tn-line { flex-wrap: nowrap; align-items: flex-start; }
+  .ptree li.tn-piece .tn-line > .ppiece { flex: 1; min-width: 0; }
+  .ptree li.tn-piece .tn-line > .tn-tools { padding-top: 6px; }
+  /* grouped by station: the standing of the leads, said first; a station like an area; the readers' reason under a part */
+  .tn-standing { margin: 0 0 10px; padding: 8px 14px; border-left: 3px solid var(--open); background: var(--panel); border-radius: 0 6px 6px 0;
+    font-size: 13.5px; color: var(--ink-soft); max-width: 940px; }
+  .ptree li.tn-station > .tn-h > .tn-b { background: var(--panel); border-radius: 8px; padding: 6px 14px 7px; }
+  .ptree li.tn-station > .tn-h .tn-name { font-size: 18px; }
+  .ptree li.tn-station.apart > .tn-h .tn-name { font-style: italic; color: var(--ink-soft); }
+  .ptree .tn-why { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; font-style: italic; color: var(--muted); max-width: 82ch; }
+  .ptree .tn-tag { font-family: var(--font-ui); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    border: 1px solid var(--rule-soft); border-radius: 3px; padding: 0 5px; }
+  .ptree .tn-above { font-family: var(--font-ui); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  /* 0.148.0: a bucket, the parts of one sort inside a group, between the group and its parts: an open box drawn with a
+     dashed edge, apart from the area's filled panel and the part's card; its lead is what that sort is */
+  .ptree li.tn-bucket { content-visibility: auto; contain-intrinsic-size: auto 60px; }
+  .ptree li.tn-bucket > .tn-h > .tn-b { border: 1px dashed var(--rule); border-radius: 8px; padding: 4px 12px 5px; }
+  .ptree li.tn-bucket > .tn-h .tn-name { font-size: 16px; }
+  .ptree li.tn-bucket > .tn-h .tn-lead { font-size: 13px; color: var(--muted); }
+  .ptree li.tn-bucket.apart > .tn-h .tn-name { font-style: italic; color: var(--ink-soft); }
+  /* 0.148.2: a bucket of one part is always open and has no press: its knot is a small filled dot, never the open press */
+  .ptree li.tn.open > .tn-h > .tn-t.tn-dot { background: none; border: 0; color: inherit; cursor: default; }
+  .ptree li.tn.open > .tn-h > .tn-t.tn-dot::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0; border-radius: 50%;
+    border: 1.5px solid var(--tn-line); background: var(--tn-line); vertical-align: 0; }
+  /* the part a part sits under, said quietly beside its name; the name opens that part's page (0.148.1) */
+  .ptree .tn-under { font-size: 12.5px; font-style: italic; color: var(--muted); }
+  .ptree .tn-under a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  .ptree .tn-under a:hover, .ptree .tn-under a:focus-visible { color: var(--accent); border-bottom-color: var(--accent); outline: none; }
+  /* the parts that sit under a part in the same bucket: drawn beneath it, one step in, in sight whether it is open or
+     closed; its line runs down from its knot to them, and past its levels when it is open */
+  .ptree li.tn.hassubs > .tn-h { position: relative; }
+  .ptree li.tn.hassubs > .tn-h::after { content: ""; position: absolute; left: 11px; top: 29px; bottom: 0;
+    border-left: 1.5px solid var(--tn-line); pointer-events: none; }
+  .ptree li.tn.hassubs.open > ul.tn-kids:not(.tn-subs) > li.tn:last-child::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    border-left: 1.5px solid var(--tn-line); pointer-events: none; }
+  /* the standing of the buckets: one quiet line */
+  .tn-sortline { margin: 0 0 10px; font-size: 13px; color: var(--muted); max-width: 940px; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img class="mark" src="/static/sun-mark.png" alt="" width="36" height="28">
+  <h1 id="title">Parts of the brain</h1>
+  <span class="spacer"></span>
+  <nav class="panels" data-page="parts"></nav>
+</header>
+<div class="stage">
+  <main id="main"><div class="sheet" id="sheet"><p class="none">Reading the parts…</p></div></main>
+  <aside class="drawer" id="drawer" hidden></aside>
+</div>
+<script src="/static/viewer-common.js"></script>
+<script src="/static/item-draw.js"></script>
+<script>
+// ---- the parts of the brain (0.144.0, 2026-12-08, brain-viewer T-0547) ----
+// /parts: the brain's own card first, then each area in the order the parts tool gives (skills/anatomy/parts.py tree), each
+// part one row, its name and its purpose line, drawn by the search's row (BV.search.row), with the list tools (find,
+// order, folds, report). /part?slug=<slug>: one part, drawn by the shared drawing from the part kind's layout in the
+// Anatomy (BV.item.draw, the part card's blocks BV.item.part in item-draw.js): the front is the quick view, the four
+// levels each under its name with its lead; the back is the fold one press away, every other facet under the same levels,
+// then the record facets. Each facet's level is the Level column of the facets table (brain-parts/readme.md), read by the
+// server through the parts tool; nothing on this page lists a facet. A file of a part's home opens in the side panel. In
+// a brain that keeps no part cards the menu has no entry and both pages say so. Nothing here writes.
+// 0.145.0 (brain-viewer T-0554): the part drawn as many pieces (each level its own numbered piece, its back opened in place,
+// each facet and line a piece, the connections a flow, the tool's back in clusters; item-draw.js); what a card names opens
+// (a part's name its page, a person their card, a path the file beside the page); and on the list each row carries a quiet
+// mark per level, how many of that level's facets the card has written (GET /api/parts' fill, read with the cards).
+// 0.146.0 (the parts plan's section 6): an area with a card of its own (the index's card, part-<area>) heads its fold on
+// the list as a press to that card, with the card's mark per level; on a part's page its area opens that card; on a card
+// that heads an area, an area named by its title opens its card. An area with no card is drawn as before.
+// 0.147.0 (2026-12-09, the owner's ask for a view of the brain and its cards like a family tree, where every part can be
+// watched opening out and folding back into itself): /parts shows the same
+// parts a second way, as a tree, by a switch beside the find box (list or tree; ?view=tree, and the page keeps the last
+// one chosen). The brain at the root opens into its areas, an area into its parts, a part into its four levels, each
+// level's lead drawn by the part card's own drawing (BV.item.part's draw with its named option level, the lead or the
+// back of one level, the same blocks and line addresses as the part's page), a level opening into its back; under the
+// connections, what the part receives and what it hands on, each connected piece one node drawn by the part card's piece
+// (its name, what is handed over with the color of its material, and quietly whether it is left in a place or handed
+// straight across), with the legend of the four materials at the top. A piece that is a part opens in place into that
+// part, so a person can walk along what feeds what; a part is read once a visit, when it is first opened, and a part met
+// again further down the walk is marked as open above. Every node opens and closes in place; open all and close all on a
+// node open or close everything under it, never walking into a connected piece, so no press can run away along the
+// walk. What was open is kept in this browser and opened again on the next visit. No boxes-and-lines graph of every part:
+// a drawing of the whole map froze the Forge on 12/09. In the owner's own brain, where his settings name a file of
+// first-pass station leads, a second switch groups the tree by station of his frame instead of by area (the stations in
+// the order the leads' page gives them, under each the parts whose lead puts them there with the readers' reason, then
+// where the readers differ and what fits no station), the page saying first that these are two readers' leads and not his
+// placements; the server answers it nowhere else (part_parts.py, parts_station_rel).
+// 0.148.0 (2026-12-10, the owner's "Yes, add them" to the buckets on the tree, after his words of 12/09 and 12/10 that the
+// tree is messy because things inside of things are not grouped by type): where this brain's own settings name a file of
+// the first grouping of the parts by sort (parts_bucket_leads, GET /api/parts/buckets), the tree puts a level of buckets
+// between a group and its parts, in both groupings (area, bucket, part; station, bucket, part): one bucket per sort, in
+// the file's order of sorts, each with its plural name, how many parts it holds and what that sort is, closed when its
+// group opens; parts with no sort in a last bucket of whole brains and neighbors. A part the file sets under another part
+// of the same bucket is drawn beneath it, one step in (its path runs through that part: .../b:<sort>/p:<parent>/p:<part>);
+// under a part anywhere else it stays where it is, the words "under" and that part's name beside it. One quiet line says
+// it is a first grouping, not yet the owner's; the "?" card names each sort. What was kept open from before the buckets
+// still opens (treeMigrate). With no file named, the tree is as it was.
+const { esc } = BV;
+const $ = s => document.querySelector(s);
+const SLUG = new URLSearchParams(location.search).get("slug") || "";
+const ONE = location.pathname === "/part" || !!SLUG;
+let IDX = null, LT = null;
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const raise = t => String(t || "").replace(/^(\s*)([a-z])/, (m, a, c) => a + c.toUpperCase());
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+const partHref = s => `/part?slug=${encodeURIComponent(s)}`;
+const rowOf = r => ({ kind: "part", title: r.name, stands: r.for, href: partHref(r.slug) });
+const allRows = () => !IDX ? [] : IDX.areas.flatMap(a => a.parts.map(p => Object.assign({ areaTitle: a.title, areaKey: a.key }, p)));
+// a row's quiet mark per level: each of the four levels a small bar filled as far as its facets are written
+function fillMark(slug) {
+  const f = IDX && IDX.fill && IDX.fill[slug], lv = (IDX && IDX.numbered) || [];
+  if (!f || !lv.length) return "";
+  const title = k => ((IDX.levels || []).find(l => l.key === k) || {}).title || k;
+  const words = lv.map(k => { const [n, of] = f[k] || [0, 0]; return `${title(k)} ${n} of ${of}`; }).join(" · ");
+  return `<span class="pfill" role="img" title="facets written: ${esc(words)}" aria-label="facets written: ${esc(words)}">` + lv.map(k => {
+    const [n, of] = f[k] || [0, 0], pc = of ? Math.round(100 * n / of) : 0;
+    return `<i style="--f:${pc}%" title="${esc(title(k))}: ${n} of ${of}"></i>`;
+  }).join("") + `</span>`;
+}
+const li = r => `<li>${BV.search.row(rowOf(r), { page: true })}${fillMark(r.slug)}</li>`;
+
+function tools() {
+  if (LT) return LT;
+  LT = BV.listTools({
+    page: "parts", box: $("#q"), focus: true,
+    fields: [r => r.name, r => r.for, r => r.areaTitle],
+    show: [{ key: "all", words: "every part" }],
+    order: [{ key: "top", words: "top down" }, { key: "name", words: "by name", cmp: (a, b) => String(a.name).localeCompare(String(b.name)) }],
+    report: {
+      title: "Parts of the brain", file: "parts-of-the-brain",
+      sections: () => shownAreas().map(a => ({ title: a.title, rows: a.rows })),
+      row: r => `- **${r.name}**${r.for ? ": " + r.for : ""}`,
+    },
+    change: paintList,
+  });
+  return LT;
+}
+// the areas as the list shows them now: the find keeps the parts that match, ranked, in their areas; the order sorts
+function shownAreas() {
+  const T = tools(), found = T.find(allRows()), rank = found ? new Map(found.map((r, i) => [r.slug, i])) : null;
+  return IDX.areas.map(a => {
+    let rows = a.parts.map(p => Object.assign({ areaTitle: a.title, areaKey: a.key }, p));
+    if (rank) rows = rows.filter(r => rank.has(r.slug)).sort((x, y) => rank.get(x.slug) - rank.get(y.slug));
+    else rows = T.sort(rows);
+    return { key: a.key, title: a.title, rows, total: a.parts.length, card: a.card || null };
+  }).filter(a => !rank || a.rows.length);
+}
+function paintList() {
+  const body = $("#pbody"); if (!body || !IDX) return;
+  const T = tools(), q = T.q.trim(), top = IDX.top;
+  const topHit = top && (!q || (T.find([Object.assign({ areaTitle: "" }, top)]) || []).length);
+  const areas = shownAreas();
+  // 0.146.0: an area with a card of its own heads its fold as a press to that card, with the card's mark per level; an
+  // area with none is drawn as before
+  const folds = areas.map(a => T.fold("area-" + (a.key || "none"), a.title,
+    a.rows.length ? a.rows.map(li).join("") : `<li class="empty none">No parts yet</li>`,
+    { n: a.rows.length ? String(a.rows.length) : "", open: true, href: a.card ? partHref(a.card.slug) : "",
+      hrefWords: a.card ? `open the card of ${a.title}` : "", after: a.card ? fillMark(a.card.slug) : "" })).join("");
+  body.innerHTML = (topHit ? `<div class="ptop"><div class="prow">${BV.search.row(rowOf(top), { page: true })}${fillMark(top.slug)}</div></div>` : "")
+    + (folds || (q ? `<p class="none">Nothing matches</p>` : ""));
+}
+// ---- list or tree (0.147.0) ----
+const VIEW_KEY = "bv.parts.view";
+function viewNow() {
+  const v = new URLSearchParams(location.search).get("view");
+  if (v === "tree" || v === "list") return v;
+  return store.get(VIEW_KEY) === "tree" ? "tree" : "list";
+}
+function viewsHTML(v) {
+  return `<span class="views" id="views" role="group" aria-label="how the parts are shown">`
+    + `<button type="button" data-v="list" aria-pressed="${v === "list"}" title="each area a fold of its parts">list</button>`
+    + `<button type="button" data-v="tree" aria-pressed="${v === "tree"}" title="the brain, its areas, their parts and each part's levels, every one opening in place">tree</button></span>`;
+}
+function wireViews() {
+  const box = $("#views"); if (!box) return;
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button[data-v]"); if (!b || b.getAttribute("aria-pressed") === "true") return;
+    store.set(VIEW_KEY, b.dataset.v);
+    const u = new URL(location.href); u.searchParams.set("view", b.dataset.v);
+    try { history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (err) {}
+    paintIndex();
+  });
+}
+
+async function paintIndex() {
+  document.title = "Parts of the brain";
+  if (BV.help) BV.help.extra = null;
+  if (!IDX || !IDX.present) {
+    $("#sheet").innerHTML = `<p class="none">${esc((IDX && IDX.error) || "No parts of the brain here")}</p>`;
+    return;
+  }
+  const view = viewNow();
+  $("#sheet").classList.toggle("wide", view === "tree");
+  if (view === "tree") {
+    const g = groupNow();
+    if (IDX.buckets) await bucketsLoad();                 // 0.148.0: the first grouping by sort, where this brain names one
+    if (viewNow() !== "tree" || groupNow() !== g) return; // the switch was pressed again while it was read
+    $("#sheet").innerHTML = `<div class="treerow">${viewsHTML(view)}${groupsHTML(g)}${legendHTML()}</div>`
+      + (g === "station" ? `<p class="tn-standing" id="standing">Grouped by first-pass leads: two readers, working apart, each put every part at a station of your frame. They are leads for your look, not your placements, and none is written on a part's card.</p>` : "")
+      + (bucketsOn() ? `<p class="tn-sortline" id="sortline">${esc(sortLine())}</p>` : "")
+      + `<ul class="ptree" id="ptree" role="tree" aria-label="the parts of the brain as a tree"></ul>`;
+    if (BV.help && bucketsOn()) BV.help.extra = helpSorts;
+    wireViews();
+    wireGroups();
+    wireLegend();
+    paintTree();
+    return;
+  }
+  $("#sheet").innerHTML = `<div class="findrow">${viewsHTML(view)}<input type="search" id="q" placeholder="find a part" aria-label="find a part" autocomplete="off" spellcheck="false" enterkeyhint="search"><div class="tools" id="ptools"></div></div>
+    <div class="plist fsres inpage" id="pbody"></div>`;
+  wireViews();
+  LT = null;
+  const T = tools();
+  $("#ptools").innerHTML = T.html();
+  T.wire($("#ptools"));
+  paintList();
+  // a press on a part's area (/parts#area-<key>) lands on its fold, opened
+  const at = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (at && at.matches("details.lt-fold")) { at.open = true; at.scrollIntoView({ block: "start" }); }
+}
+
+// what the part card's drawing needs from the index, for one card: every part's name (a part named in the card's words
+// opens its page, never the part itself), the areas by their titles and keys, and the areas' own cards (0.146.0); the
+// part's page and the tree draw a card with the same
+function partCtx(j) {
+  // 0.146.0: an area's own card is a card like any other here (its name, its page); it heads its area and is no row of it
+  const owned = ((IDX && IDX.areas) || []).filter(a => a.card);
+  const names = new Map(allRows().map(r => [r.slug, r.name]).concat(IDX && IDX.top ? [[IDX.top.slug, IDX.top.name]] : [],
+    owned.map(a => [a.card.slug, a.card.name])));
+  const byName = new Map([...names].filter(([s]) => s !== j.slug).map(([s, n]) => [String(n).toLowerCase(), s]));
+  const areas = new Map(((IDX && IDX.areas) || []).map(a => [String(a.title).toLowerCase(), a.key || "none"]));
+  const areaCards = new Map(owned.map(a => [a.key, a.card.slug]));
+  // 0.146.1: an area's key, where a card's record writes one, reads as the area's title
+  const areaTitles = new Map(((IDX && IDX.areas) || []).filter(a => a.key).map(a => [a.key, a.title]));
+  // on a card that heads an area (the brain's own card, an area's card), an area its words name by its title opens that
+  // area's card, the way a part's name opens the part's
+  const areaNames = j.heads ? owned.map(a => [a.title, a.card.slug]) : [];
+  return { nameOf: s => names.get(s) || null, slugOfName: w => byName.get(String(w).toLowerCase()) || null,
+    areaOfName: w => areas.get(String(w).toLowerCase()) || null, areaCardOf: k => areaCards.get(k) || null,
+    areaTitleOf: k => areaTitles.get(k) || null,
+    partNames: [...names].map(([s, n]) => [n, s]).concat(areaNames) };
+}
+
+async function paintPart() {
+  let j = null;
+  try {
+    const [r, ri] = await Promise.all([fetch(`/api/part?slug=${encodeURIComponent(SLUG)}`), fetch("/api/parts")]);
+    j = await r.json();
+    try { IDX = await ri.json(); } catch (e) { IDX = null; }
+  } catch (e) { $("#sheet").innerHTML = `<p class="none">Could not read the part: ${esc(e.message)}</p>`; return; }
+  if (!j || j.error || !Array.isArray(j.layout)) {
+    const why = (j && j.error) || "No part by that name";
+    $("#sheet").innerHTML = `<p class="none">${esc(why)}${j && j.present ? ` · <a href="/parts">back to parts of the brain</a>` : ""}</p>`;
+    return;
+  }
+  document.title = `${j.name} · Parts of the brain`;
+  // 0.146.0 (the first look after 0.146.0: the way back from a part's page named "Parts of the brain", since the trail took
+  // the page's title before the part was read): the trail's entry for this page takes the part's name
+  if (BV.back && BV.back.push) BV.back.push(j.name);
+  const P = BV.item.part(j, partCtx(j));
+  $("#sheet").innerHTML = `<div class="phead"><span class="spacer"></span><a class="btn" href="${esc(BV.readerHref(j.path, ""))}" title="the card as a document in the Reader">open in Reader</a></div>
+    <article class="partcard" data-slug="${esc(j.slug)}">${P.draw(j.layout)}</article>`;
+  const card = $("article.partcard");
+  P.wire(card);
+  P.mark(card);                                             // the parts the card names open their pages
+  if (BV.personMark) BV.personMark(card).catch(() => {});   // the people the card names open their cards
+  // an address in the link (/part?slug=...#line-2.3) lands on its line, its level's back opened
+  const at = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (at) { const d = at.closest("details"); if (d) d.open = true; at.scrollIntoView({ block: "center" }); }
+}
+
+// ---- the tree (0.147.0) ----
+// A node is {path, kind, name, label, num?, after?, lead?, href?, kids?: () => [nodes] or a promise of them, more?: () =>
+// html (what an open level shows behind its lead), auto? (opens by itself until it is closed: the brain), withKids? (a
+// press that opens it opens its children too: the connections' two sides), walk? (a connected piece, which open all does
+// not open), hid? (how many lines of its lead wait behind their own press), wire?(li)}. Its path is its parent's and one step of its own (a:<area>, p:<part>,
+// l:<level>, s:in or s:out, c:<piece>), so the same part reached two ways is two nodes. What is open is kept in this
+// browser (TREE_KEY): the paths opened, and the paths of nodes that open by themselves that were closed.
+const TREE_KEY = "bv.parts.tree", SCROLL_KEY = "bv.parts.tree.scroll";
+const NODES = new Map();
+const CARDS = new Map();                                        // a part's card, read once a visit, when first opened
+const cardOf = slug => {
+  if (!CARDS.has(slug)) CARDS.set(slug, fetch(`/api/part?slug=${encodeURIComponent(slug)}`).then(r => r.json()).catch(e => ({ error: e.message })));
+  return CARDS.get(slug);
+};
+// many cards at once (open all): those not yet read, forty to a request (GET /api/parts/cards), each kept as cardOf keeps it
+async function cardsOf(slugs) {
+  const want = [...new Set(slugs)].filter(s => s && !CARDS.has(s));
+  for (let i = 0; i < want.length; i += 40) {
+    const part = want.slice(i, i + 40);
+    const got = fetch(`/api/parts/cards?slugs=${encodeURIComponent(part.join(","))}`).then(r => r.json()).catch(e => ({ cards: {}, error: e.message }));
+    part.forEach(s => CARDS.set(s, got.then(j => ((j && j.cards) || {})[s] || { error: (j && j.error) || "No part by that name" })));
+  }
+  await Promise.all(slugs.map(cardOf));
+}
+let TS = null, tsT = 0;
+function treeState() {
+  if (TS) return TS;
+  let o = {};
+  try { o = JSON.parse(store.get(TREE_KEY) || "{}") || {}; } catch (e) { o = {}; }
+  TS = { open: new Set(Array.isArray(o.open) ? o.open : []), shut: new Set(Array.isArray(o.shut) ? o.shut : []) };
+  return TS;
+}
+function treeSave() {
+  clearTimeout(tsT);
+  tsT = setTimeout(() => { const s = treeState(); store.set(TREE_KEY, JSON.stringify({ open: [...s.open].slice(-4000), shut: [...s.shut].slice(-2000) })); }, 120);
+}
+// 0.148.1: a bucket of one part (solo) is open whenever it is drawn
+const isOpen = n => !!n.solo || treeState().open.has(n.path) || (!!n.auto && !treeState().shut.has(n.path));
+
+// 0.147.3: one slim row: each material's dot and its one name, then the two ways a piece travels; the longer words on each
+// come on the pointer and under one small press, closed at first
+function legendHTML() {
+  const M = (BV.item.part && BV.item.part.materials) || [];
+  // 0.148.1 (brain-viewer T-0557): a name and its longer words are one run of words (.pml-w), so the gap between the dot
+  // and the name never falls before the comma ("raw , as its source made it")
+  return `<div class="pmatlegend" role="note" aria-label="the colors of what is handed over, and the two ways a piece travels">`
+    + M.map(m => `<span class="pml" title="${esc(m.title)}: ${esc(m.means)}"><i class="pmat pm-${esc(m.key)}"></i><span class="pml-w">${esc(m.title)}<span class="pml-long">, ${esc(m.short || m.means)}</span></span></span>`).join("")
+    + `<span class="pml-sep" aria-hidden="true"></span>`
+    + `<span class="pml pml-travel" title="left in a place and picked up later"><span class="pml-w">left in a place<span class="pml-long">, picked up later</span></span></span>`
+    + `<span class="pml pml-travel" title="handed straight across to the next piece"><span class="pml-w">handed straight across<span class="pml-long"> to the next piece</span></span></span>`
+    + `<button type="button" class="pml-more" aria-expanded="false" title="what the colors and the two ways mean">what they mean</button></div>`;
+}
+function wireLegend() {
+  const row = document.querySelector(".treerow"), b = row && row.querySelector(".pml-more");
+  if (!b) return;
+  b.addEventListener("click", () => {
+    const on = !row.classList.contains("explain");
+    row.classList.toggle("explain", on);
+    b.setAttribute("aria-expanded", String(on));
+    b.textContent = on ? "fewer words" : "what they mean";
+  });
+  // what the page brings into view (a focus, a scroll into view) stops clear of the header and this row
+  const main = $("#main"), pad = () => { main.style.scrollPaddingTop = (row.offsetHeight + 8) + "px"; };
+  pad();
+  if (window.ResizeObserver) new ResizeObserver(pad).observe(row);
+}
+// 0.147.3: where the row that stays in sight ends, in the window; nothing the page itself moves into view sits above it
+function clearLine() {
+  const row = document.querySelector(".treerow"), main = $("#main");
+  const r = row ? row.getBoundingClientRect() : null;
+  return Math.max(r ? r.bottom : 0, main ? main.getBoundingClientRect().top : 0) + 8;
+}
+// 0.147.3: a pressed node keeps its place on the screen while what is above it or inside it opens or closes (the 12/10
+// walk: after closing a side of 19 pieces, the node just pressed sat 279 px above the window); one that was under the row
+// or above the window comes down to just under it
+function holdPlace(li) {
+  const main = $("#main"), head = li && li.querySelector(":scope > .tn-h");
+  if (!main || !head) return () => {};
+  const was = head.getBoundingClientRect().top;
+  return () => {
+    if (!li.isConnected) return;
+    const clear = clearLine(), want = was < clear ? clear : was;
+    const now = head.getBoundingClientRect().top;
+    if (Math.abs(now - want) > 1) main.scrollTop += now - want;
+  };
+}
+// a node the keys moved to: brought clear of the row when it is under it, or below the window when it is past it
+function keepClear(li) {
+  const main = $("#main"), head = li && li.querySelector(":scope > .tn-h");
+  if (!main || !head) return;
+  const r = head.getBoundingClientRect(), clear = clearLine(), foot = main.getBoundingClientRect().bottom - 8;
+  if (r.top < clear) main.scrollTop -= clear - r.top;
+  else if (r.bottom > foot) main.scrollTop += Math.min(r.bottom - foot, r.top - clear);
+}
+// a node on the tree: its press, its name and its lead, its tools, and a place for what it opens into
+function nodeLI(n) {
+  NODES.set(n.path, n);
+  const leaf = !n.kids && !n.more;
+  const tools = (leaf ? "" : `<button type="button" data-all="open" title="open everything under this">open all</button><button type="button" data-all="close" title="close everything under this">close all</button>`)
+    + (n.href ? `<a href="${esc(n.href)}" title="open its page">page</a>` : "");
+  // 0.148.2: a node that is always open (a bucket of one part, fixed) has no press of its own: a knot that is a dot, and its
+  // name is no toggle
+  const name = n.kind === "piece" ? n.label : `<span class="tn-name"${leaf || n.fixed ? "" : ` data-toggle="1"`}>${n.label}</span>`;
+  const subs = n.subs && n.subs.length ? n.subs : null;   // 0.148.0: the parts that sit under this one, drawn beneath it
+  return `<li class="tn tn-${esc(n.kind)}${n.cls ? " " + esc(n.cls) : ""}${leaf ? " leaf" : ""}${subs ? " hassubs" : ""}" data-path="${esc(n.path)}" role="treeitem"${leaf ? "" : ` aria-expanded="${n.fixed ? "true" : "false"}"`}>`
+    + `<div class="tn-h">${leaf || n.fixed ? `<span class="tn-t tn-dot" aria-hidden="true"></span>` : `<button type="button" class="tn-t" aria-label="open ${esc(n.name)}" title="open"></button>`}`
+    + `<div class="tn-b"><div class="tn-line">${n.num ? `<span class="tn-num">${esc(n.num)}</span>` : ""}${name}${n.after || ""}${tools ? `<span class="tn-tools">${tools}</span>` : ""}</div>`
+    + (n.lead ? `<div class="tn-lead">${n.lead}</div>` : "")
+    + (n.note || "")
+    + (n.more ? `<div class="tn-more" hidden></div>` : "")
+    + `</div></div>${n.kids ? `<ul class="tn-kids" role="group" hidden></ul>` : ""}`
+    + `${subs ? `<ul class="tn-kids tn-subs" role="group">${subs.map(nodeLI).join("")}</ul>` : ""}</li>`;
+}
+// 0.148.0: the parts drawn beneath a part (in sight whether it is open or not): opened as they were left, or every one
+// with open all, each settling the parts beneath it in turn
+const subsOf = li => [...li.querySelectorAll(":scope > .tn-subs > li.tn")];
+function settleSubs(li, how) {
+  return Promise.all(subsOf(li).map(sl => {
+    const k = NODES.get(sl.dataset.path);
+    if (!k) return null;
+    if (k.wire && !sl.dataset.wired) { sl.dataset.wired = "1"; k.wire(sl); }
+    if (how.all) return openNode(sl, { all: true });
+    return Promise.all([isOpen(k) ? openNode(sl, {}) : null, settleSubs(sl, {})]);
+  }));
+}
+const noteLI = (path, words) => `<li class="tn tn-none leaf" data-path="${esc(path)}" role="treeitem"><div class="tn-h"><span class="tn-t tn-dot" aria-hidden="true"></span><div class="tn-b"><p class="none">${esc(words)}</p></div></div></li>`;
+
+// the brain, its areas, their parts
+function rootNode(g) {
+  const top = IDX.top || {}, n = (IDX.areas || []).length, parts = (IDX.areas || []).reduce((t, a) => t + (a.parts || []).length, 0);
+  return { path: "brain", kind: "brain", name: top.name || "The brain", label: esc(top.name || "The brain"), auto: true,
+    after: `<span class="tn-count">${plural(n, "area")} · ${plural(parts, "part")}</span>${top.slug ? fillMark(top.slug) : ""}`,
+    lead: top.for ? esc(top.for) : "", href: top.slug ? partHref(top.slug) : "",
+    slugs: () => allRows().map(r => r.slug),
+    kids: () => g === "station" ? stationKids() : (IDX.areas || []).map(a => areaNode("brain", a)) };
+}
+// ---- the tree's second grouping, by station (0.147.0): the first-pass station leads, in the owner's own brain only (the
+// server answers it there alone, GET /api/parts' stations), read once when first chosen; under each station the parts
+// whose lead puts them there, each with the readers' reason; then where the readers differ, and what fits no station ----
+const GROUP_KEY = "bv.parts.group";
+let STATIONS = null;
+function groupNow() {
+  if (!IDX || !IDX.stations) return "area";
+  const g = new URLSearchParams(location.search).get("group");
+  if (g === "station" || g === "area") return g;
+  return store.get(GROUP_KEY) === "station" ? "station" : "area";
+}
+function groupsHTML(g) {
+  if (!IDX || !IDX.stations) return "";
+  return `<span class="views" id="groups" role="group" aria-label="how the tree is grouped">`
+    + `<button type="button" data-g="area" aria-pressed="${g === "area"}" title="the brain's areas, each with its parts">by area</button>`
+    + `<button type="button" data-g="station" aria-pressed="${g === "station"}" title="the stations of your frame, each with the parts the first-pass leads put there">by station</button></span>`;
+}
+function wireGroups() {
+  const box = $("#groups"); if (!box) return;
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button[data-g]"); if (!b || b.getAttribute("aria-pressed") === "true") return;
+    store.set(GROUP_KEY, b.dataset.g);
+    const u = new URL(location.href); u.searchParams.set("group", b.dataset.g);
+    try { history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (err) {}
+    paintIndex();
+  });
+}
+const stationSeg = name => "st:" + String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+async function stationsLoad() {
+  if (!STATIONS) { try { STATIONS = await (await fetch("/api/parts/stations")).json(); } catch (e) { STATIONS = { present: false, error: e.message }; } }
+  return STATIONS;
+}
+async function stationKids() {
+  await stationsLoad();
+  if (!STATIONS || !STATIONS.present) return [{ path: "brain/x", kind: "none", words: (STATIONS && STATIONS.error) || "No station leads in this brain" }];
+  const sd = $("#standing"), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(STATIONS.made || "");
+  if (sd && m && !/ of \d/.test(sd.textContent)) sd.textContent = sd.textContent.replace(/^Grouped by first-pass leads:/, `Grouped by first-pass leads of ${+m[2]}/${+m[3]}:`);
+  const out = (STATIONS.stations || []).map(st => stationNode("brain", stationSeg(st.name), raise(st.name), st.parts, ""));
+  if ((STATIONS.differ || []).length) out.push(stationNode("brain", "st:differ", "Where the two readers differ", STATIONS.differ, "apart"));
+  if ((STATIONS.none || []).length) out.push(stationNode("brain", "st:none", "Fits no station", STATIONS.none, "apart"));
+  return out;
+}
+function stationNode(parent, seg, title, rows, cls) {
+  const path = `${parent}/${seg}`;
+  return { path, kind: "station", cls, name: title, label: esc(title), after: `<span class="tn-count">${plural(rows.length, "part")}</span>`,
+    slugs: () => rows.map(r => r.slug),
+    kids: rows.length ? () => bucketsOn() ? bucketNodes(path, rows, placedNode) : rows.map(r => placedNode(path, r)) : null };
+}
+
+// ---- the buckets (0.148.0): between a group and its parts, the parts of one sort, from the first grouping by sort this
+// brain's own settings name (GET /api/parts/buckets, read once when the tree is first drawn) ----
+let BK = null;
+async function bucketsLoad() {
+  if (BK) return BK;
+  try { BK = await (await fetch("/api/parts/buckets")).json(); } catch (e) { BK = null; }
+  if (!BK || !BK.present || !BK.parts) BK = { present: false };
+  return BK;
+}
+const bucketsOn = () => !!(IDX && IDX.buckets && BK && BK.present);
+// the two buckets that are not a sort: the wholes at the edge, last; and a part the grouping does not name, after them
+const BUCKET_APART = {
+  none: { title: "Whole brains and neighbors", is: "Whole brains of their own and the apps beside this one, joined to it at the edge: wholes, not a sort of piece." },
+  unsorted: { title: "Not sorted yet", is: "Parts this first grouping does not name, such as one made since." },
+};
+const bucketKey = slug => { const p = BK.parts[slug]; return !p ? "unsorted" : (p.sort || "none"); };
+// 0.148.1 (brain-viewer T-0557): a sort's sentence without any clause on how another drawing draws it ("; drawn as a moon
+// orbiting what it keeps": this page draws no moon); the grouping's file is left as it is
+const undrawn = t => String(t || "").replace(/\s*[,;:]\s+drawn\b[^.]*/gi, "").replace(/\.\s+Drawn\b[^.]*\.?/g, ".").trim();
+function bucketWords(key) {
+  if (BUCKET_APART[key]) return BUCKET_APART[key];
+  const s = (BK.sorts || []).find(x => x.id === key);
+  return s ? { title: raise(s.plural || s.name), is: undrawn(s.is) } : { title: raise(key), is: "" };
+}
+// one fixed order everywhere: the sorts in the file's order, a sort it does not list after them as met, then the two apart
+const bucketRank = k => { const i = (BK.sorts || []).findIndex(s => s.id === k); return i >= 0 ? i : BUCKET_APART[k] ? 1e4 + Object.keys(BUCKET_APART).indexOf(k) : 1e3; };
+const sortLine = () => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(BK.made || "");
+  return `In each group the parts sit in buckets by sort: a first grouping${m ? ` of ${+m[1]}/${+m[2]}` : ""}, read from each part's own card, for your look and not yet yours.`; };
+// the "?" card: what a bucket is, then each sort by its name with what it is
+// 0.148.1 (brain-viewer T-0557): and its first paragraph as the tree is drawn here, a group opening into its buckets and a
+// bucket into its parts (the help file's own words, which a brain with no buckets reads, say an area opens into its parts)
+function helpSorts() {
+  if (!bucketsOn()) return null;
+  const met = new Set(Object.values(BK.parts).map(p => p.sort || "none"));
+  const st = groupNow() === "station";
+  return { title: "The buckets, by sort",
+    what: w => String(w || "").replace(/opening into its areas, an area into its parts/,
+      st ? "opening into its stations, a station into its buckets by sort, a bucket into its parts"
+         : "opening into its areas, an area into its buckets by sort, a bucket into its parts"),
+    rows: [{ name: "A bucket", line: "Between a group and its parts: the parts of one sort, how many, and what that sort is; it opens into its parts. A bucket that holds one part is always open, that part right under its name. A part that sits under another part of the same bucket is drawn beneath it, one step in; under one anywhere else, it names that part, and the name opens its page." }]
+    .concat((BK.sorts || []).map(s => ({ name: raise(s.name), line: undrawn(s.is) })))
+    .concat(met.has("none") ? [{ name: BUCKET_APART.none.title, line: BUCKET_APART.none.is }] : []) };
+}
+const partNameOf = s => { const r = allRows().find(x => x.slug === s) || (IDX.top && IDX.top.slug === s ? IDX.top : null);
+  return r ? r.name : ((BK && BK.parts[s] && BK.parts[s].name) || raise(String(s).replace(/-/g, " "))); };
+// the parts of one bucket, each beneath the part it sits under when that part is in the same bucket; a chain that comes
+// back on itself is broken, its parts staying at the top
+function nestIn(items) {
+  const at = new Map(items.map(it => [it.slug, it]));
+  const up = s => { const u = (BK.parts[s] || {}).under; return u && u !== s && at.has(u) ? u : ""; };
+  const top = [], kids = new Map();
+  for (const it of items) {
+    const p = up(it.slug), seen = new Set([it.slug]);
+    let q = p;
+    while (q && !seen.has(q)) { seen.add(q); q = up(q); }
+    if (p && !q) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(it); } else top.push(it);
+  }
+  return { top, kids };
+}
+// a group's buckets: items are the group's parts in its order ({slug, ...}), make(path, item) draws one part's node
+function bucketNodes(parent, items, make) {
+  const by = new Map();
+  for (const it of items) { const k = bucketKey(it.slug); if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
+  return [...by.keys()].sort((a, b) => bucketRank(a) - bucketRank(b)).map(k => bucketNode(parent, k, by.get(k), make));
+}
+// 0.148.1 (brain-viewer T-0557): a bucket that holds one part is no press for nothing: it comes open whenever its group
+// opens (solo), its one part right under its name, and its line is its name and its count, no sort sentence. A group whose
+// parts are all of one sort keeps its one bucket as before.
+function bucketNode(parent, key, items, make) {
+  const path = `${parent}/b:${key}`, w = bucketWords(key), solo = items.length === 1;
+  return { path, kind: "bucket", cls: [BUCKET_APART[key] ? "apart" : "", solo ? "solo" : ""].filter(Boolean).join(" "), name: w.title, label: esc(w.title),
+    after: `<span class="tn-count">${plural(items.length, "part")}</span>`, lead: w.is && !solo ? esc(w.is) : "", solo, fixed: solo,
+    slugs: () => items.map(x => x.slug),
+    kids: () => { const { top, kids } = nestIn(items); return top.map(it => bucketPart(path, it, kids, make, false)); } };
+}
+// the words for the part a part sits under: "under the part" and its name, the name opening its page where it has a card
+// (0.148.1: "under Today" on The Today pick read as the day; a part elsewhere had no press)
+function underHTML(u) {
+  const known = allRows().concat(IDX.top ? [IDX.top] : []).find(x => x.slug === u);
+  return `<span class="tn-under">under the part ${known ? `<a class="partlink" href="${esc(partHref(u))}" title="open the page of ${esc(known.name)}">${esc(known.name)}</a>` : esc(partNameOf(u))}</span>`;
+}
+// a part in a bucket: as everywhere on the tree, with the part it sits under named quietly, and the parts that sit under
+// it in this bucket drawn beneath it (subs)
+// 0.148.2: a part drawn beneath the part it sits under (nested) carries no tag; the line it hangs from says it
+function bucketPart(parent, it, kidsOf, make, nested) {
+  const n = make(parent, it), u = (BK.parts[it.slug] || {}).under;
+  if (u && !nested) n.after += underHTML(u);
+  const subs = kidsOf.get(it.slug) || [];
+  if (subs.length) {
+    n.subs = subs.map(s => bucketPart(n.path, s, kidsOf, make, true));
+    const all = x => [x.slug].concat((kidsOf.get(x.slug) || []).flatMap(all));
+    n.slugs = () => all(it);
+  }
+  return n;
+}
+// what was kept open before the buckets still opens with them: a part's path gains its bucket step, and the part it sits
+// beneath; with no buckets, a path kept with them loses those steps again
+function groupItems(seg) {
+  if (seg.startsWith("a:")) { const a = (IDX.areas || []).find(x => "a:" + (x.key || "none") === seg); return a ? a.parts || [] : null; }
+  if (!STATIONS || !STATIONS.present) return null;
+  if (seg === "st:differ") return STATIONS.differ || [];
+  if (seg === "st:none") return STATIONS.none || [];
+  const st = (STATIONS.stations || []).find(x => stationSeg(x.name) === seg);
+  return st ? st.parts : null;
+}
+function migratePath(p) {
+  const segs = String(p || "").split("/");
+  if (!bucketsOn()) {
+    if (!segs.some(s => s.startsWith("b:"))) return p;
+    const out = [];
+    segs.filter(s => !s.startsWith("b:")).forEach(s => { if (s.startsWith("p:") && out.length && out[out.length - 1].startsWith("p:")) out[out.length - 1] = s; else out.push(s); });
+    return out.join("/");
+  }
+  if (segs[0] !== "brain" || segs.length < 3 || !/^(a|st):/.test(segs[1]) || !segs[2].startsWith("p:")) return p;
+  const items = groupItems(segs[1]), slug = segs[2].slice(2);
+  if (!items || !items.some(x => x.slug === slug)) return p;
+  const key = bucketKey(slug), { kids } = nestIn(items.filter(x => bucketKey(x.slug) === key));
+  const parentOf = new Map([...kids].flatMap(([q, list]) => list.map(x => [x.slug, q]))), chain = [];
+  for (let x = parentOf.get(slug); x && !chain.includes(x); x = parentOf.get(x)) chain.unshift(x);
+  return [segs[0], segs[1], "b:" + key].concat(chain.map(c => "p:" + c), ["p:" + slug], segs.slice(3)).join("/");
+}
+function treeMigrate() {
+  const S = treeState(), open = new Set();
+  let changed = false;
+  for (const p of S.open) {
+    const q = migratePath(p);
+    if (q !== p) { changed = true; if (bucketsOn()) open.add(q.split("/").slice(0, 3).join("/")); }
+    open.add(q);
+  }
+  if (changed) { S.open = open; treeSave(); }
+}
+// the leads file calls the two who placed the parts placers; the page calls them readers, in plain words (0.147.1)
+const readerWords = t => String(t || "").replace(/\b([Pp])lacers\b/g, (m, p) => (p === "P" ? "R" : "r") + "eaders").replace(/\b([Pp])lacer\b/g, (m, p) => (p === "P" ? "R" : "r") + "eader");
+// a part at a station: the part as everywhere on the tree, and under its purpose the two readers' reason for putting it there
+function placedNode(parent, r) {
+  const known = allRows().concat(IDX.top ? [IDX.top] : []).find(x => x.slug === r.slug);
+  const n = partNode(parent, { slug: r.slug, name: known ? known.name : r.name, for: known ? known.for : "" });
+  const tags = [r.status === "partly agreed" ? "one reader's second choice" : "", r.flag ? "thin ground" : "", r.also && r.also.length ? "also " + r.also.join(", ") : ""].filter(Boolean);
+  n.note = (r.line ? `<p class="tn-why">${esc(readerWords(r.line))}</p>` : "") + (r.flag ? `<p class="tn-why tn-flag">Thin ground: ${esc(r.flag)}</p>` : "");
+  n.after += tags.map(t => `<span class="tn-tag">${esc(t)}</span>`).join("");
+  return n;
+}
+function areaNode(parent, a) {
+  const path = `${parent}/a:${a.key || "none"}`, parts = a.parts || [];
+  return { path, kind: "area", name: raise(a.title), label: esc(raise(a.title)),
+    after: `<span class="tn-count">${parts.length ? plural(parts.length, "part") : "no parts yet"}</span>${a.card ? fillMark(a.card.slug) : ""}`,
+    lead: a.card && a.card.for ? esc(a.card.for) : "", href: a.card ? partHref(a.card.slug) : "",
+    slugs: () => parts.map(p => p.slug),
+    kids: parts.length ? () => bucketsOn() ? bucketNodes(path, parts, partNode) : parts.map(p => partNode(path, p)) : null };
+}
+function partNode(parent, p) {
+  const path = `${parent}/p:${p.slug}`;
+  return { path, kind: "part", slug: p.slug, name: p.name, label: esc(p.name), after: fillMark(p.slug),
+    lead: p.for ? esc(p.for) : "", href: partHref(p.slug), kids: () => levelNodes(path, p.slug) };
+}
+// a part's four levels, read when the part is first opened
+async function levelNodes(parent, slug) {
+  const j = await cardOf(slug);
+  if (!j || j.error || !Array.isArray(j.layout)) return [{ path: parent + "/x", kind: "none", words: (j && j.error) || "No part by that name" }];
+  const P = BV.item.part(j, partCtx(j));
+  const titles = Object.fromEntries((j.levels || []).map(l => [l.key, l.title]));
+  return (j.numbered || []).map((k, i) => levelNode(parent, j, P, k, i + 1, titles[k] || raise(k)));
+}
+// the drawing of a level's lead or back, as the part's page draws it (the lines' own places on that page are its alone)
+const drawn = (P, j, k, only) => `<div class="partcard">${P.draw(j.layout, { level: k, only }).replace(/ id="line-[^"]*"/g, "")}</div>`;
+function leadMore(html) {
+  const d = document.createElement("div"); d.innerHTML = html;
+  let n = 0;
+  d.querySelectorAll("ol.plines").forEach(ol => { n += Math.max(0, ol.children.length - 1); });
+  d.querySelectorAll(".fval article.md > ol").forEach(ol => { n += Math.max(0, ol.children.length - 1); });
+  return n;
+}
+function levelNode(parent, j, P, k, num, title) {
+  const path = `${parent}/l:${k}`, lead = drawn(P, j, k, "lead"), behind = P.backCount(j.layout, k);
+  const ins = k === "connections" ? P.pieces("in") : [], outs = k === "connections" ? P.pieces("out") : [];
+  const hid = leadMore(lead), sides = k === "connections" && (ins.length || outs.length);
+  const bits = [];
+  if (sides) bits.push(`receives from ${ins.length} · hands on to ${outs.length}`);
+  if (behind) bits.push(`${plural(behind, "facet")} behind it`);
+  // 0.147.1: the pieces are the card's own lines where they are written; where a side's are not, the map's, and the
+  // level says so in a few plain words
+  const src = { in: k === "connections" ? P.pieceSource("in") : "", out: k === "connections" ? P.pieceSource("out") : "" };
+  const fromMap = ["in", "out"].filter(d => src[d] === "map");
+  const note = !fromMap.length ? "" : `<p class="tn-why tn-map">${fromMap.length === 2
+    ? "These pieces are read from the map of what feeds what: this part's own words on what it takes in and hands on are not written yet."
+    : `The pieces it ${fromMap[0] === "in" ? "receives from" : "hands on to"} are read from the map of what feeds what: this part's own words on what it ${fromMap[0] === "in" ? "takes in" : "hands on"} are not written yet.`}</p>`;
+  return { path, kind: "level", name: title, num: String(num), label: esc(title), hid, note,
+    after: (bits.length ? `<span class="tn-count">${esc(bits.join(" · "))}</span>` : "") + (hid ? `<button type="button" class="tn-hid" data-lines="1" aria-pressed="false">${esc(plural(hid, "more line"))}</button>` : ""),
+    lead, more: behind ? () => drawn(P, j, k, "back") : null,
+    wire: li => { decorate(li.querySelector(":scope > .tn-h .tn-lead"), P); if (hid && treeState().open.has(path + "#lines")) linesShown(li, true); },
+    wireMore: el => decorate(el, P),
+    withKids: !!sides, kids: sides ? () => [sideNode(path, P, "in", ins, src.in), sideNode(path, P, "out", outs, src.out)] : null };
+}
+// what a part receives, and what it hands on: each connected piece one node
+function matsHTML(list) {
+  const c = {};
+  list.forEach(x => (x.handoffs || []).forEach(h => (h.materials || [h.material]).forEach(m => { if (m) c[m] = (c[m] || 0) + 1; })));
+  const M = (BV.item.part && BV.item.part.materials) || [];
+  return `<span class="tn-mats">${M.filter(m => c[m.key]).map(m => `<span title="${esc(m.title)}"><i class="pmat pm-${esc(m.key)}"></i>${c[m.key]}</span>`).join("")}</span>`;
+}
+function sideNode(parent, P, dir, list, src) {
+  const path = `${parent}/s:${dir}`, word = dir === "in" ? "Receives from" : "Hands on to";
+  if (!list.length) return { path, kind: "side", name: word, label: esc(word), after: `<span class="tn-count">nothing written and nothing on the map</span>` };
+  // each piece's step on the path: a part by its id, one met twice on this side numbered, any other end by its place
+  const seen = {};
+  const segs = list.map((x, i) => { const id = P.pieceSlug(x) ? x.id : "place-" + (i + 1); seen[id] = (seen[id] || 0) + 1; return seen[id] > 1 ? `${id}~${seen[id]}` : id; });
+  return { path, kind: "side", name: word, label: esc(word),
+    after: `<span class="tn-count">${plural(list.length, "piece")}</span>${matsHTML(list)}${src === "map" ? `<span class="tn-tag">from the map</span>` : ""}`,
+    kids: () => list.map((x, i) => pieceNode(path, P, x, segs[i])) };
+}
+// the parts already open above a node on its walk
+const partsAbove = path => new Set(String(path).split("/").map(s => (/^p:(.+)$/.exec(s) || /^c:part-([^~]+)/.exec(s) || [])[1]).filter(Boolean));
+function pieceNode(parent, P, x, seg) {
+  const slug = P.pieceSlug(x), path = `${parent}/c:${seg || x.id}`;
+  const above = slug && partsAbove(parent).has(slug);
+  return { path, kind: "piece", walk: true, slug, name: String(x.name || x.id || "").replace(/^(?:part-|outside:)([a-z0-9-]+)$/, (m, k) => k.replace(/-/g, " ")),
+    label: P.piece(x, { after: above ? ` <span class="tn-above" title="this part is open above: the walk has come back to it">open above</span>` : "" }),
+    href: slug ? partHref(slug) : "", kids: slug ? () => levelNodes(path, slug) : null };
+}
+// a level's words, once drawn: the presses over its changes, the parts it names, the people it names
+function decorate(el, P) {
+  if (!el) return;
+  try { P.wire(el); P.mark(el); } catch (e) {}
+  if (BV.personMark) BV.personMark(el).catch(() => {});
+}
+
+// opening and closing in place
+async function openNode(li, how = {}) {
+  const n = NODES.get(li.dataset.path);
+  if (!n || li.classList.contains("leaf")) return;
+  const S = treeState();
+  if (how.user || how.all) { S.open.add(n.path); S.shut.delete(n.path); treeSave(); }
+  if (how.all && n.hid) linesShown(li, true, true);
+  // open all: every card under it is read first, side by side, so what opens is drawn in one pass and the page measures
+  // itself once, not once for every card as it lands
+  if (how.all && how.user && n.slugs) await cardsOf(n.slugs());
+  li.classList.add("open"); li.setAttribute("aria-expanded", "true");
+  const head = li.querySelector(":scope > .tn-h"), tb = head.querySelector(":scope > .tn-t");
+  if (tb) { tb.title = "close"; tb.setAttribute("aria-label", "close " + n.name); }
+  const more = head.querySelector(".tn-more"), ul = li.querySelector(":scope > .tn-kids:not(.tn-subs)");
+  if (more && n.more) {
+    if (!more.dataset.drawn) { more.dataset.drawn = "1"; more.innerHTML = n.more(); if (n.wireMore) n.wireMore(more); }
+    more.hidden = !more.innerHTML.trim();
+  }
+  // 0.148.0: open all on a part opens the parts drawn beneath it too
+  const subsJob = how.all ? settleSubs(li, { all: true }) : null;
+  if (!ul) return subsJob;
+  ul.hidden = false;
+  if (!ul.dataset.drawn) {
+    ul.dataset.drawn = "1";
+    ul.innerHTML = noteLI(n.path + "/wait", "Reading…");
+    let kids = [];
+    try { kids = (await n.kids()) || []; } catch (e) { kids = [{ path: n.path + "/x", kind: "none", words: "Could not read it: " + e.message }]; }
+    if (!li.isConnected) return;
+    ul.innerHTML = kids.map(k => k.kind === "none" ? noteLI(k.path, k.words) : nodeLI(k)).join("");
+    li.classList.toggle("haskids", kids.length > 0);
+    const kls = [...ul.children];
+    kids.forEach((k, i) => { if (k.wire && kls[i]) k.wire(kls[i]); });
+    await Promise.all(kids.map((k, i) => {
+      const kl = kls[i];
+      if (!kl) return null;
+      if (how.all && !k.walk && k.hid) linesShown(kl, true, true);
+      if (kl.classList.contains("leaf")) return null;
+      if (how.all && !k.walk) return openNode(kl, { all: true });
+      const subs = k.subs ? settleSubs(kl, {}) : null;   // the parts beneath it, as they were left
+      if (how.user && n.withKids) return Promise.all([openNode(kl, { user: true }), subs]);
+      return Promise.all([isOpen(k) ? openNode(kl, {}) : null, subs]);
+    }));
+  } else if (how.all) {
+    await Promise.all([...ul.children].map(kl => { const k = NODES.get(kl.dataset.path);
+      if (!k || k.walk) return null;
+      if (k.hid) linesShown(kl, true, true);
+      return kl.classList.contains("leaf") ? null : openNode(kl, { all: true }); }));
+  } else if (how.user && n.withKids) {
+    await Promise.all([...ul.children].map(kl => kl.classList.contains("leaf") ? null : openNode(kl, { user: true })));
+  }
+  await subsJob;
+}
+function closeNode(li, user) {
+  const n = NODES.get(li.dataset.path);
+  if (!n || li.classList.contains("leaf") || n.fixed) return;   // 0.148.2: a bucket of one part is never shut, close all included
+  li.classList.remove("open"); li.setAttribute("aria-expanded", "false");
+  // 0.148.0: the parts drawn beneath a part stay in sight when it closes; only what it opened into folds
+  const head = li.querySelector(":scope > .tn-h"), tb = head.querySelector(":scope > .tn-t"), more = head.querySelector(".tn-more"), ul = li.querySelector(":scope > .tn-kids:not(.tn-subs)");
+  if (tb) { tb.title = "open"; tb.setAttribute("aria-label", "open " + n.name); }
+  if (more) more.hidden = true;
+  if (ul) ul.hidden = true;
+  if (user) { const S = treeState(); S.open.delete(n.path); if (n.auto) S.shut.add(n.path); treeSave(); }
+}
+// a level's lead, every line of it or the first of each list (its own press, kept for the next visit)
+function linesShown(li, on, user) {
+  const n = NODES.get(li.dataset.path), b = li.querySelector(":scope > .tn-h [data-lines]");
+  if (!n || !b) return;
+  li.classList.toggle("tn-full", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.textContent = on ? "fewer lines" : plural(n.hid || 0, "more line");
+  if (user) { const S = treeState(); if (on) S.open.add(n.path + "#lines"); else S.open.delete(n.path + "#lines"); treeSave(); }
+}
+// close everything under a node: it stays as it is, every node under it closes, and what was kept open under it is let go
+function closeAll(li) {
+  const S = treeState(), under = li.dataset.path + "/";
+  li.querySelectorAll(":scope > .tn-kids li.tn.open").forEach(d => closeNode(d, false));
+  li.querySelectorAll(":scope > .tn-kids li.tn-full").forEach(d => linesShown(d, false));
+  [...S.open].forEach(p => { if (p.startsWith(under)) S.open.delete(p); });
+  li.querySelectorAll(":scope > .tn-kids li.tn").forEach(d => { const k = NODES.get(d.dataset.path); if (k && k.auto) S.shut.add(k.path); });
+  treeSave();
+}
+function wireTree(tree) {
+  tree.addEventListener("click", e => {
+    const li = e.target.closest("li.tn");
+    if (!li || !tree.contains(li)) return;
+    const head = li.querySelector(":scope > .tn-h");
+    if (!head || !head.contains(e.target)) return;
+    // 0.147.3: the node pressed keeps its place on the screen through what opens or closes
+    const all = e.target.closest("[data-all]");
+    if (all) { e.preventDefault(); const back = holdPlace(li);
+      if (all.dataset.all === "open") openNode(li, { all: true, user: true }).then(back, back); else { closeAll(li); back(); } return; }
+    const lines = e.target.closest("[data-lines]");
+    if (lines) { e.preventDefault(); const back = holdPlace(li); linesShown(li, !li.classList.contains("tn-full"), true); back(); return; }
+    if (e.target.closest("a, .filelink, [data-open], .plevels")) return;          // a press on what a node names opens that
+    if (li.classList.contains("leaf") || !e.target.closest(".tn-t, [data-toggle], .ppiece-name")) return;
+    const back = holdPlace(li);
+    if (li.classList.contains("open")) { closeNode(li, true); back(); } else openNode(li, { user: true }).then(back, back);
+  });
+  // the arrows walk the presses: right opens or steps in, left closes or steps out, up and down move between them
+  tree.addEventListener("keydown", e => {
+    const t = e.target.closest("button.tn-t");
+    if (!t || !["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const li = t.closest("li.tn");
+    // 0.147.3: a node the keys open or close keeps its place; one the keys move to is brought clear of the row
+    const go = b => { if (!b) return; b.focus({ preventScroll: true }); keepClear(b.closest("li.tn")); };
+    if (e.key === "ArrowRight") {
+      if (!li.classList.contains("open")) { const back = holdPlace(li); openNode(li, { user: true }).then(back, back); }
+      else go(li.querySelector(":scope > .tn-kids > li > .tn-h > button.tn-t, :scope > .tn-kids > li.solo > .tn-kids > li > .tn-h > button.tn-t"));   // 0.148.2: through a bucket of one part
+    } else if (e.key === "ArrowLeft") {
+      if (li.classList.contains("open")) { const back = holdPlace(li); closeNode(li, true); back(); }
+      else { let up = li.parentElement && li.parentElement.closest("li.tn");
+        while (up && !up.querySelector(":scope > .tn-h > button.tn-t")) up = up.parentElement && up.parentElement.closest("li.tn");   // 0.148.2: past a bucket of one part
+        go(up && up.querySelector(":scope > .tn-h > button.tn-t")); }
+    } else {
+      const all = [...tree.querySelectorAll("button.tn-t")].filter(b => b.offsetParent !== null);
+      const i = all.indexOf(t);
+      go(all[i + (e.key === "ArrowDown" ? 1 : -1)]);
+    }
+  });
+  // where the page was scrolled to, for the way back to it this visit (one listener, however often the tree is drawn)
+  const main = $("#main");
+  if (main.dataset.treeScroll) return;
+  main.dataset.treeScroll = "1";
+  let sT = 0;
+  // 0.147.3: kept as the first node whose head sits clear of the row, and how far below the row it sat, so the way back
+  // puts it there again, clear of the row, whatever has opened above it since
+  main.addEventListener("scroll", () => { if (!$("#ptree")) return; clearTimeout(sT); sT = setTimeout(() => {
+    const clear = clearLine();
+    const at = [...document.querySelectorAll("#ptree li.tn > .tn-h")].find(h => { const r = h.getBoundingClientRect(); return r.height && r.top >= clear - 1; });
+    const keep = { y: main.scrollTop, path: at ? at.parentElement.dataset.path : "", off: at ? Math.round(at.getBoundingClientRect().top - clear) : 0 };
+    try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify(keep)); } catch (e) {}
+  }, 150); });
+}
+function restoreScroll() {
+  let k = null;
+  try { k = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || "null"); } catch (e) { k = null; }
+  if (typeof k === "number") k = { y: k };
+  if (!k || !(k.y || k.path)) return;
+  if (k.path) k.path = migratePath(k.path);              // 0.148.0: a place kept before the buckets, with its bucket step
+  const main = $("#main"), li = k.path && [...document.querySelectorAll("#ptree li.tn")].find(l => l.dataset.path === k.path);
+  if (li) { const h = li.querySelector(":scope > .tn-h"); main.scrollTop += h.getBoundingClientRect().top - (clearLine() + Math.max(0, k.off || 0)); }
+  else if (k.y) main.scrollTop = k.y;
+}
+async function paintTree() {
+  const tree = $("#ptree"); if (!tree) return;
+  NODES.clear();
+  // 0.148.0: what was kept open from before the buckets (or with them, once they are gone) still opens; a station's
+  // parts are read first when the tree is grouped by station, so their paths can be read too
+  if (groupNow() === "station" && bucketsOn()) await stationsLoad();
+  if (!tree.isConnected) return;
+  treeMigrate();
+  const root = rootNode(groupNow());
+  tree.innerHTML = nodeLI(root);
+  wireTree(tree);
+  if (isOpen(root)) await openNode(tree.firstElementChild, {});
+  restoreScroll();
+}
+
+async function load() {
+  if (ONE) return paintPart();
+  try { const r = await fetch("/api/parts"); IDX = await r.json(); }
+  catch (e) { $("#sheet").innerHTML = `<p class="none">Could not read the parts: ${esc(e.message)}</p>`; return; }
+  paintIndex();
+}
+document.addEventListener("keydown", e => { if (BV.typing(e)) return; if (e.key === "Escape") { const d = $("#drawer"); if (d) d.hidden = true; } });
+load();
+</script>
+</body>
+</html>

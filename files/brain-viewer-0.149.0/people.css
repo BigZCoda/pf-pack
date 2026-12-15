@@ -1,0 +1,99 @@
+/* /people, round 1b (2026-10-02): layout only; every color and font comes from viewer-tokens.css.
+   Direction: deliverables/viewer-direction-people-page-2026-10-02.md, mockup skills/brain-viewer/mockups/people-direction-2026-10-02.html */
+main { max-width: 1160px; }
+section.blk { margin: 0 0 30px; }
+h3.blk { font-family: var(--font-display); font-size: 21px; margin: 0 0 8px; font-weight: 400; }
+h3.blk .meta { font-family: var(--font-ui); font-size: 13px; color: var(--muted); margin-left: 8px; }
+a.n { font-family: var(--font-display); color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule-soft); }
+a.n:hover { color: var(--accent); border-color: var(--accent); }
+.nocard { color: var(--ink-soft); }
+.nocard .meta { font-size: 12px; }
+
+/* this week's calls */
+ul.week { list-style: none; margin: 0; padding: 0; }
+ul.week li { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 14px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--rule-soft); font-size: 15px; }
+ul.week li:first-child { border-top: 0; }
+ul.week li.held { opacity: .5; }
+ul.week li.next, ul.week li.live { font-size: 16.5px; }
+ul.week li.next .when b, ul.week li.live .when b { color: var(--accent); }
+ul.week .when { font-family: var(--font-display); white-space: nowrap; }
+ul.week .when small { display: block; color: var(--muted); font-size: 12px; font-family: var(--font-ui); }
+ul.week .title { font-weight: 700; color: var(--ink); text-decoration: none; margin-right: 10px; }
+ul.week .title:hover { color: var(--accent); }
+ul.week .who a.n, ul.week .who .nocard { margin-right: 10px; }
+ul.week .join { font-size: 13px; margin-left: 4px; }
+ul.week .prep { white-space: nowrap; text-align: right; }
+ul.week .prep a { font-weight: 700; }
+ul.week .prep .badge { margin-left: 6px; }
+ul.week .prep .more { display: block; margin-top: 3px; }
+
+/* the weekly people: one small card per person, one line */
+.wk { display: grid; grid-template-columns: 170px 58px minmax(0, 1fr) minmax(0, 290px) 140px; gap: 14px; align-items: baseline; padding: 11px 14px; margin: 0 0 8px; background: var(--surface); border-left: 3px solid var(--accent); border-radius: var(--radius); }
+.wk .nm a.n { font-size: 17px; }
+.dots { white-space: nowrap; letter-spacing: 3px; font-size: 13px; color: var(--accent); }
+.dots i { font-style: normal; color: var(--rule-soft); }
+.stands1 { color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.stands1 .d { color: var(--muted); font-size: 12px; margin-right: 6px; }
+.stands1.none { color: var(--muted); font-style: italic; }
+.open1 { color: var(--ink-soft); min-width: 0; display: flex; gap: 6px; align-items: baseline; }
+/* 0.137.0 (the 11/27 look: a weekly row cut its first open item mid-word): two lines, broken between words */
+.open1 .t { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; line-height: 1.35; }
+.open1 a.more { color: var(--open); font-weight: 700; white-space: nowrap; text-decoration: none; }
+.open1.none { color: var(--muted); }
+.nx { white-space: nowrap; }
+
+/* the folds by relationship */
+details.rel { border-top: 1px solid var(--rule-soft); padding: 8px 0; }
+details.rel > summary { cursor: pointer; list-style: none; display: flex; gap: 12px; align-items: baseline; font-family: var(--font-display); font-size: 16.5px; }
+details.rel > summary::-webkit-details-marker { display: none; }
+details.rel > summary::before { content: "\25B8"; color: var(--muted); font-size: 11px; }
+details.rel[open] > summary::before { content: "\25BE"; }
+details.rel > summary .why { font-family: var(--font-ui); font-size: 13px; color: var(--muted); }
+details.rel > summary .wait { font-family: var(--font-ui); font-size: 12.5px; color: var(--open); margin-left: auto; white-space: nowrap; }
+.row { display: grid; grid-template-columns: 200px minmax(0, 1fr) 92px; gap: 14px; align-items: baseline; padding: 6px 0 6px 22px; border-top: 1px dotted var(--rule-soft); }
+.row:first-of-type { border-top: 0; }
+.row.on { background: var(--selected); }
+.row > a.n, .wk .nm a.n { justify-self: start; }
+.row .last { color: var(--muted); font-size: 12.5px; white-space: nowrap; text-align: right; }
+.row .ow { color: var(--open); font-weight: 700; font-size: 12.5px; margin-left: 6px; }
+.row .mem a.n, .row .mem .nocard { margin-right: 8px; }
+
+/* 0.132.0: the Profile, the résumé view, under the card's one status line */
+.drawer section.profile { margin: 0 0 14px; padding: 10px 16px 4px; background: var(--surface); border: 1px solid var(--rule-soft); border-radius: var(--radius); }
+.drawer section.profile h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 18px; font-weight: 400; }
+.drawer section.profile article.md > p:first-child { font-size: 15.5px; color: var(--ink); margin-top: 0; }
+.drawer section.profile ul { margin: 6px 0 8px; padding-left: 18px; }
+.drawer section.profile li { margin: 4px 0; }
+.drawer p.profile.none { margin: 0 0 12px; font-style: italic; }
+/* 0.133.0: the pronouns beside the name, Contact from the facets, the closed Details fold, the older history press */
+.drawer h2.pname .pron { font-family: var(--font-ui); font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+.drawer details.pcontact .cfacts, .drawer details.pdetails .dfacts { margin: 4px 0 8px; }
+.drawer .facts dd a { color: var(--accent); text-underline-offset: 3px; }
+.drawer details.pdetails .dfacts dt { cursor: help; }
+.drawer details.pdetails .fk { font-family: var(--font-ui); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.drawer details.pdetails h4.chhead { margin: 10px 0 4px; font-family: var(--font-ui); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.drawer ul.changes { list-style: none; margin: 0 0 8px; padding: 0; }
+.drawer ul.changes li { padding: 3px 0; border-top: 1px dotted var(--rule-soft); color: var(--ink-soft); }
+.drawer ul.changes .sd { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-right: 8px; }
+.drawer .older { margin: 8px 0 4px 10px; }
+.drawer .older .olderbtn .meta { margin-left: 6px; }
+.drawer .older .olderbody { margin-top: 6px; }
+
+/* the drawer, widenable (T-0167); !important because a drag on its edge writes an inline width */
+aside.drawer.wide { width: min(1100px, 92%) !important; }
+aside.drawer .dh .spacer { flex: 1; }
+
+@media (max-width: 900px) {
+  main { padding: 18px 16px 60px; }
+  ul.week li { grid-template-columns: 1fr; gap: 2px; }
+  ul.week .prep { text-align: left; }
+  .wk, .row { grid-template-columns: 1fr; gap: 3px; }
+  .stands1, .open1 .t { white-space: normal; }
+  .row { padding-left: 8px; }
+}
+/* 0.137.0: a fact's correct press, quiet until the row is pointed at, and its box */
+aside.drawer dl.facts dd .fixfact { margin-left: 6px; padding: 0 6px; font: inherit; font-size: 11.5px; color: var(--muted); background: none; border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; opacity: .55; }
+aside.drawer dl.facts dd:hover .fixfact, aside.drawer dl.facts dd .fixfact:focus-visible { opacity: 1; border-color: var(--rule-soft); color: var(--accent); }
+aside.drawer form.fixform { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+aside.drawer form.fixform input[type=text] { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 13.5px; padding: 3px 7px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+aside.drawer form.fixform label { font-size: 12.5px; color: var(--ink-soft); display: inline-flex; gap: 4px; align-items: center; }

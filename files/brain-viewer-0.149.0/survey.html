@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survey</title>
+<link rel="stylesheet" href="/static/viewer-tokens.css">
+<link rel="icon" type="image/png" href="/static/sun-favicon.png">
+<style>
+  /* layout only; every color and font comes from viewer-tokens.css */
+  body { min-height: 100vh; }
+  main { padding: 18px 34px 80px; max-width: 860px; }
+  .sv-title { margin: 4px 0 10px; font-size: 28px; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+  .sv-intro { font-size: 15px; color: var(--ink-soft); max-width: 72ch; overflow-wrap: anywhere; }
+  .sv-intro p { margin: .45em 0; }
+  .sv-default { margin: 8px 0 0; max-width: 72ch; overflow-wrap: anywhere; }
+  .sv-progress { margin: 16px 0 12px; font-family: var(--font-display); font-size: 17px; color: var(--ink); }
+  /* 0.127.6: a question's card (ol.sv-items, li.sv-item) is styled in viewer-tokens.css, with survey.js that draws it */
+  .sv-foot { margin: 24px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; }
+  .sv-foot .sv-progress { margin: 0; }
+  .sv-foot button.btn.primary { font-size: 15px; padding: 8px 24px; }
+  .sv-foot .sv-what { flex-basis: 100%; margin: 0; }
+  @media (max-width: 700px) {
+    main { padding: 14px 16px 60px; }
+    .sv-title { font-size: 24px; }
+    .sv-foot button.btn.primary { flex: 1 1 100%; min-height: 44px; }
+  }
+  /* 0.128.11: a picture in a statement or on its other side is as wide as the words, never wider than its card */
+  .sv-st img.mdimg, li.sv-partner img.mdimg { max-width: 100%; max-height: 70vh; }
+  /* a drawing (SVG) on the other side is drawn at the card's width, since it stays sharp at any size */
+  li.sv-partner img.mdimg[src$=".svg"] { width: 100%; height: auto; max-height: 90vh; object-fit: contain; object-position: left top; }
+  /* 0.128.11: the other side of a statement (a partner card), read from the file beside the review that ends in
+     -other-side.md. Narrower than two reading columns: under its statement, closed, behind one press, so the statement's
+     presses stay where they are. Wider: beside it, open, and the statement stays in view while the other side is read. */
+  li.sv-pair { min-width: 0; }
+  ol.sv-pairrow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  li.sv-partner { padding: 0; min-width: 0; }
+  /* the press is as wide as its words, so the floating Send circle at the right edge never sits on it */
+  li.sv-partner .sv-pt-press { display: flex; align-items: center; gap: 6px; width: auto; max-width: 100%; min-height: 44px; margin: 0; padding: 8px 20px;
+    border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--accent); font: inherit; font-size: 14.5px; text-align: left; }
+  li.sv-partner .sv-pt-press:hover { background: var(--hover); }
+  li.sv-partner.open .sv-pt-press { border-bottom: 1px solid var(--rule-soft); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  li.sv-partner:not(.open) .sv-pt-body { display: none; }
+  li.sv-partner .sv-pt-body { padding: 14px 20px 18px; }
+  li.sv-partner .sv-pt-label { margin: 0 0 8px; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }
+  li.sv-partner .sv-pt-label.plain { display: none; }   /* under its statement the press already says it */
+  li.sv-partner article.md { padding: 0; border: 0; background: transparent; box-shadow: none; font-size: 14.5px; overflow-wrap: anywhere; }
+  li.sv-partner article.md > :first-child { margin-top: 0; }
+  /* about 70 characters to a line; a picture takes the card's whole width */
+  li.sv-partner article.md :is(p, ul, ol, blockquote, h3, h4, h5) { max-width: 36em; }
+  li.sv-partner article.md p:has(> img.mdimg) { max-width: none; }
+  @media (min-width: 1100px) {
+    main.sv-pairs { max-width: 1600px; }
+    main.sv-pairs ol.sv-items > li.sv-item { max-width: 792px; }   /* a statement with no other side keeps the usual width */
+    main.sv-pairs ol.sv-pairrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    main.sv-pairs li.sv-paired { position: sticky; top: var(--sv-stick, 68px); }
+    main.sv-pairs li.sv-paired .sv-st { max-width: 36em; }
+    main.sv-pairs li.sv-partner .sv-pt-press { display: none; }
+    main.sv-pairs li.sv-partner .sv-pt-body { display: block; }
+    main.sv-pairs li.sv-partner .sv-pt-label.plain { display: block; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img class="mark" src="/static/sun-mark.png" alt="" width="36" height="28">
+  <h1>Survey</h1>
+  <span class="spacer"></span>
+  <nav class="panels" data-page="survey"></nav>
+</header>
+<main id="main"><p class="meta">Reading the survey…</p></main>
+<script src="/static/viewer-common.js"></script>
+<script src="/static/survey.js"></script>
+<script>
+// /survey?path=<a survey's .md>&q=<ledger>:<id> (0.78.0): one survey file as a page to press through. GET /api/survey
+// reads it: the title, the intro, the default for a blank item, the items. Each press, and each note when its box is
+// left, is written at once into that item's Answer line through POST /api/survey/answer, so the file stays the record
+// (the Reader shows the same lines). Finish answers the ledger question named in q through the viewer's own answer path
+// (BV.ledgerAct, PUT /api/tasks) with how many items were answered, then goes back to Today. The saves run one after
+// another, and each sends what the card shows when it goes, so a press and a note leaving its box never cross.
+const esc = BV.esc;
+const $ = s => document.querySelector(s);
+const ARGS = new URLSearchParams(location.search);
+const PATH = ARGS.get("path") || "";
+const Q = (() => { const q = ARGS.get("q") || "", k = q.lastIndexOf(":"); return k > 0 && k < q.length - 1 ? { project: q.slice(0, k), id: q.slice(k + 1) } : null; })();
+const BASE = PATH.split("/").slice(0, -1).join("/");
+let S = null;                     // the survey as the server last answered it; each item's choice and note are what the file holds
+let SET = null;                   // 0.127.6: its cards, saves and count are survey.js's (BVSurvey), the code a task's workspace draws its questions with
+
+// ---- the other side of a statement (0.128.11) ----
+// 11/17, asked on a review page: each card's own documentation to its right, so it can be reviewed properly, and room for
+// pictures in the empty right half of a wide screen. A review may have a companion beside it: the same path with -other-side.md for .md. Its "### N. Title" sections are the
+// other side of item N, markdown under each (#### sub-headings, paragraphs, lists, quotes, links, pictures); a "#" or "##"
+// heading ends a section. It is read with the Reader's own read (GET /api/file), and a missing file is no other side,
+// quietly. Each section is drawn as a partner card after its statement: beside it on a screen wide enough for two reading
+// columns, under it behind one press, closed, on anything narrower (the CSS above). A statement with no section is drawn as
+// before. The words go through the viewer's markdown (BV.md) and the door every card's words go through (BV.ledger.html),
+// and a [[file]] with no words of its own reads as the file's title, as it does on every card.
+const OTHER = /\.md$/i.test(PATH) && !/-other-side\.md$/i.test(PATH) ? PATH.replace(/\.md$/i, "-other-side.md") : "";
+let SIDES = new Map();            // item number -> {title, body}
+const RULE_LINE = /^(-{3,}|\*{3,}|_{3,})$/;
+function sidesOf(text) {
+  const out = new Map();
+  let cur = null, fence = false;
+  for (const l of String(text || "").replace(/\r\n?/g, "\n").split("\n")) {
+    if (/^\s*```/.test(l)) fence = !fence;
+    const m = !fence && /^###\s+(\d+)\.\s*(.*)$/.exec(l.trim());
+    if (m) { cur = out.has(+m[1]) ? null : { title: m[2].trim(), lines: [] }; if (cur) out.set(+m[1], cur); continue; }
+    if (!fence && /^#{1,2}\s/.test(l)) { cur = null; continue; }
+    if (cur) cur.lines.push(l);
+  }
+  for (const [n, s] of out) {
+    const b = s.lines;
+    while (b.length && (!b[0].trim() || RULE_LINE.test(b[0].trim()))) b.shift();
+    while (b.length && (!b[b.length - 1].trim() || RULE_LINE.test(b[b.length - 1].trim()))) b.pop();
+    if (b.length) s.body = b.join("\n"); else out.delete(n);
+  }
+  return out;
+}
+function sideWords(text) {
+  let h = BV.md(text, { base: BASE });
+  h = h.replace(/<a class="wikilink" href="#" data-wikilink="([^"]+)">([^<]*)<\/a>/g, (m, t, label) =>
+    label === t && BV.faceable(t.split("#")[0]) ? BV.fileLink("[[" + t.replace(/&amp;/g, "&") + "]]") : m);
+  return BV.ledger && BV.ledger.html ? BV.ledger.html(h, "") : h;
+}
+function sideHTML(n, side, it) {
+  const own = side.title && side.title.toLowerCase() !== String(it.title || "").toLowerCase() ? side.title : "";
+  return `<li class="card sv-partner" id="side-${n}" data-side="${n}">
+    <button type="button" class="ws-foldhead sv-pt-press" aria-expanded="false" aria-controls="side-${n}-body"><span class="tw" aria-hidden="true">▸</span>the other side of this card</button>
+    <div class="sv-pt-body" id="side-${n}-body">
+      <p class="sv-pt-label${own ? "" : " plain"}">The other side${own ? ": " + esc(own) : ""}</p>
+      <article class="md">${sideWords(side.body)}</article>
+    </div></li>`;
+}
+// each statement with another side moves into a row of its own with it (a row holds the statement in view: on a shared
+// grid it stayed stuck past its own row, over the next cards)
+function addSides() {
+  let k = 0;
+  for (const it of S.items) {
+    const side = SIDES.get(it.n), card = side && document.getElementById(SET.prefix + it.n);
+    if (!card) continue;
+    const pair = document.createElement("li");
+    pair.className = "sv-pair";
+    pair.innerHTML = `<ol class="sv-pairrow">${sideHTML(it.n, side, it)}</ol>`;
+    card.replaceWith(pair);
+    pair.firstElementChild.prepend(card);
+    card.classList.add("sv-paired");
+    k++;
+  }
+  $("#main").classList.toggle("sv-pairs", k > 0);
+  return k;
+}
+// on a wide screen a statement stays in view beside a longer other side: it sticks under the header, or, when it is
+// taller than the window, with its foot (the presses) at the window's foot
+function stickSides() {
+  const bar = document.querySelector("header.bar"), top = Math.round((bar ? bar.getBoundingClientRect().height : 56) + 12);
+  for (const n of SIDES.keys()) {
+    const card = document.getElementById(SET.prefix + n); if (!card) continue;
+    card.style.setProperty("--sv-stick", Math.min(top, Math.round(window.innerHeight - card.offsetHeight - 12)) + "px");
+  }
+}
+let sideWatch = null;
+function watchSides() {
+  stickSides();
+  if (sideWatch) sideWatch.disconnect();
+  if (!window.ResizeObserver) return;
+  sideWatch = new ResizeObserver(() => stickSides());
+  for (const n of SIDES.keys()) { const card = document.getElementById(SET.prefix + n); if (card) sideWatch.observe(card); }
+}
+window.addEventListener("resize", () => { if (SIDES.size) stickSides(); });
+// a picture that arrives after the page is drawn moves what is under it: the statement's place beside its other side is
+// worked out again, and the floating Send circle looks again for a place that covers no press
+document.addEventListener("load", e => {
+  if (!e.target || e.target.tagName !== "IMG" || !e.target.closest("#main")) return;
+  if (SIDES.size) stickSides();
+  if (BV.outbox && BV.outbox.place) BV.outbox.place();
+}, true);
+
+function paint() {
+  const progressText = () => BVSurvey.progressText(S);
+  const rows = BVSurvey.itemsHTML(SET);
+  $("#main").innerHTML = `<h2 class="sv-title">${esc(S.title)}</h2>
+    ${S.intro ? `<div class="sv-intro">${BV.md(S.intro, { base: BASE })}</div>` : ""}
+    ${S.default ? `<p class="sv-default meta">${BV.inline(S.default, BASE)}</p>` : ""}
+    ${S.canWrite ? "" : `<p class="note">This file is read here but not written: ${esc(S.writeReason || "the viewer does not write it")}. Answer it in the Reader's place for it, or move it.</p>`}
+    ${S.items.length ? `<p class="sv-progress" aria-live="polite" data-svprog="${SET.key}">${progressText()}</p>${rows}`
+      : `<p class="note">Nothing in this file is written as a survey item: a heading <b>### 1. Title</b>, its statement, an <b>Options:</b> line and an <b>Answer:</b> line.</p>`}
+    <div class="sv-foot">
+      <button type="button" class="btn primary" id="finish" title="${Q ? "answer the question that opened this survey, with how many items are answered, and go back to Today" : "go back to Today"}">Finish</button>
+      ${S.items.length ? `<span class="sv-progress" data-svprog="${SET.key}">${progressText()}</span>` : ""}
+      <p class="sv-what meta">${Q ? "Every press is saved as you make it, and a line when you leave its box. Finish answers the question that brought you here and goes back to Today."
+        : "Every press is saved as you make it. No question is named in this page's address, so Finish only goes back to Today."}
+        <a href="${esc(S.reader)}">the file in the Reader</a>${SIDES.size ? ` · <a href="${esc(BV.readerHref(OTHER))}">the other side in the Reader</a>` : ""}</p>
+      <p class="meta" id="say" aria-live="polite"></p>
+    </div>`;
+  if (S.items.length && SIDES.size && addSides()) watchSides();
+  if (BV.glossary && BV.glossary.scan) BV.glossary.scan($("#main"));
+}
+
+// a press, a note leaving its box and a line still being typed when the page is left are survey.js's (BVSurvey.wire)
+async function finish(btn) {
+  const say = t => { $("#say").textContent = t; };
+  btn.disabled = true;
+  say("saving the last answers…");
+  await BVSurvey.idle(SET);
+  let d = S;
+  try { const r = await fetch("/api/survey?path=" + encodeURIComponent(PATH)); if (r.ok) d = await r.json(); } catch (e) {}
+  if (!Q) { location.href = "/"; return; }
+  const n = (d.items || []).filter(x => x.answered !== undefined ? x.answered : BVSurvey.answered(x)).length, m = (d.items || []).length;
+  say("answering the question…");
+  const res = await BV.ledgerAct(Q.project, { action: "answer", id: Q.id, text: `Survey done: ${n} of ${m} answered; the answers are in the linked file`, by: BV.owner });
+  if (!res.ok) { say(res.message); btn.disabled = false; return; }
+  location.href = "/";
+}
+
+BVSurvey.wire();
+document.addEventListener("click", e => {
+  if (e.target.closest(".sv-opt")) return;
+  const f = e.target.closest("#finish"); if (f) { e.preventDefault(); if (!f.disabled) finish(f); return; }
+  const pt = e.target.closest(".sv-pt-press");   // 0.128.11: the other side of this card, opened and closed under it
+  if (pt) { const li = pt.closest("li.sv-partner"), open = !li.classList.contains("open"); li.classList.toggle("open", open);
+    pt.setAttribute("aria-expanded", String(open)); pt.querySelector(".tw").textContent = open ? "▾" : "▸"; return; }
+  const w = e.target.closest("a.wikilink"); if (w) { e.preventDefault(); BV.drawer.open(w.dataset.wikilink.split("#")[0].trim(), w.dataset.wikilink.split("#")[1]); return; }
+  const o = e.target.closest(".filelink[data-open]"); if (o) { e.preventDefault(); BV.drawer.open(o.dataset.open, o.dataset.frag); return; }
+  const im = e.target.closest("[data-img]"); if (im) { e.preventDefault(); BV.lightbox(im.dataset.img); }
+});
+
+async function load() {
+  if (!PATH) { $("#main").innerHTML = `<p class="note">No survey is named: this page opens from a survey question's <b>Take the survey</b> press, with the survey file in its address.</p>`; return; }
+  let r, j;
+  // 0.128.11: the other side is read beside the survey; a missing or unreadable file is no other side, and says nothing
+  const sides = !OTHER ? Promise.resolve("") : fetch("/api/file?path=" + encodeURIComponent(OTHER))
+    .then(x => x.ok ? x.json() : null).then(x => x && typeof x.text === "string" ? x.text : "").catch(() => "");
+  try { r = await fetch("/api/survey?path=" + encodeURIComponent(PATH)); j = await r.json(); }
+  catch (e) { $("#main").innerHTML = `<p class="note">Could not read the survey: ${esc(e.message)}</p>`; return; }
+  if (!r.ok) { $("#main").innerHTML = `<p class="note">Could not open the survey: ${esc(j.error || ("the server answered " + r.status))}</p>`; return; }
+  const sideText = await sides;
+  SIDES = sidesOf(sideText);
+  if (/\b[TQ]-\d{4}\b/.test(sideText) && BV.ledger && BV.ledger.prime)   // an item's code on the other side reads as the item
+    BV.ledger.prime().then(() => { if (BV.ledger.repaint) BV.ledger.repaint($("#main")); }).catch(() => {});
+  S = j;
+  SET = BVSurvey.add(S, { prefix: "item-" });
+  document.title = S.title || "Survey";
+  paint();
+}
+load();
+</script>
+</body>
+</html>

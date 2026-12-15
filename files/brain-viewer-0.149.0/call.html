@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The call</title>
+<link rel="stylesheet" href="/static/viewer-tokens.css">
+<link rel="icon" type="image/png" href="/static/sun-favicon.png">
+<style>
+  /* layout only; every color and font comes from the look's tokens (looks/default.css through viewer-tokens.css) */
+  main { padding: 28px 34px 120px; }
+  .sheet { max-width: 1180px; margin: 0 auto; }
+  .ch { display: flex; gap: 18px 28px; align-items: flex-end; flex-wrap: wrap; margin: 0 0 26px; padding: 0 0 22px; border-bottom: 1px solid var(--rule); }
+  .ch .l { flex: 1 1 360px; min-width: 0; }
+  .ch h2 { font-family: var(--font-title); font-weight: 500; color: var(--accent); font-size: 38px; line-height: 1.05; margin: 0; }
+  .ch .when { font-family: var(--font-mono); font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .ch .when .d { color: var(--ink); }
+  .ch .when .d.live { color: var(--accent); font-weight: 600; }
+  /* Keep each time together and balance the title across lines. */
+  .ch .when .d, .ch .when .at { white-space: nowrap; }
+  .ch .when, .ch .intro { text-wrap: balance; }
+  .ch .r { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .press { display: inline-block; text-decoration: none; font-family: var(--font-ui); font-size: 14px;
+           padding: 10px 18px; border-radius: var(--radius); border: 1px solid var(--accent);
+           color: var(--accent); background: transparent; cursor: pointer; }
+  .press.go { background: var(--accent); color: var(--bg); }
+  .press:hover { background: var(--hover); color: var(--accent-deep); }
+  .press.go:hover { background: var(--accent-deep); color: var(--bg); }
+  .press.quiet { border-color: var(--rule); color: var(--ink-soft); }
+  .press[disabled] { opacity: .6; cursor: default; }
+  /* 0.137.0 (the 11/26 look: the questions you tick started about 2,300 px down, and On the call and Points per person
+     left half the width empty): at a desktop width the prep's layout has two columns, the questions and your notes in
+     the one at the side, so ticking a question is on the first screen beside the brief */
+  /* 0.137.0, the second pass (the 11/27 look: the brief's box was still the largest thing, your notes 2,850 px down, and
+     On the call and Points per person used half the width): the two columns share the width, your notes head the side
+     column above the questions, the brief and the rest of the prep are prose on the page, not boxes, and a lone card or
+     list takes the whole width */
+  /* 0.138.0: To show, a short list of presses that open the file beside the page */
+  #tshow { scroll-margin-top: calc(var(--bv-head-h, 74px) + 12px); }
+  .showbox article.md { background: none; border: 0; box-shadow: none; padding: 0; }
+  .showbox ul { margin: 0; padding-left: 18px; }
+  .showbox li { margin: 3px 0; }
+  .showbox .filelink { cursor: pointer; color: var(--accent); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
+  .showbox .filelink:hover { text-decoration-color: currentColor; }
+  /* 0.140.0: Stokes, the connections to point out on an introduction call, each with the one question that starts it */
+  #tstoke { scroll-margin-top: calc(var(--bv-head-h, 74px) + 12px); }
+  .stokebox article.md { background: none; border: 0; box-shadow: none; padding: 0; font-size: 15.5px; line-height: 1.55; }
+  .stokebox ul { margin: 0; padding-left: 18px; }
+  .stokebox li { margin: 0 0 10px; }
+  .stokebox li em.ask { font-style: normal; font-weight: 600; color: var(--accent); }
+  /* 0.141.0: a stoke is a card: who it connects, the connection, the question on its own line */
+  .stokebox ol.stokes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .stokebox li.stoke { margin: 0; padding: 13px 18px 14px; background: var(--surface); border-radius: 6px; }
+  .stokebox .sk-who { font-family: var(--font-ui); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0 0 6px; }
+  .stokebox .sk-who a.personlink { color: inherit; }
+  .stokebox .sk-link { font-size: 15.5px; line-height: 1.58; color: var(--ink); }
+  .stokebox .sk-ask { margin: 10px 0 0; padding: 9px 0 0; border-top: 1px solid var(--rule-soft); font-size: 15.5px; line-height: 1.5; color: var(--ink); }
+  .stokebox .sk-askwho { font-weight: 700; color: var(--accent); margin-right: 4px; }
+  .pcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 1fr); gap: 0 40px; align-items: start; }
+  .pcols > .pmain .rest article.md, .pbelow .rest article.md { background: none; border: 0; box-shadow: none; padding: 0; max-width: 72ch; }
+  .pcols > .pside textarea.notes { min-height: 140px; }
+  /* 0.137.0, the fourth look: the side column stays below the menu bar (its height measured into --bv-head-h), so its
+     top is never under the bar once the page scrolls */
+  .pcols > .pside { position: sticky; top: calc(var(--bv-head-h, 74px) + 12px); max-height: calc(100vh - var(--bv-head-h, 74px) - 24px); overflow: auto; padding-right: 4px; }
+  .pcols > .pside h3.sec:first-child, .pcols > .pside > section:first-child h3.sec, .pcols > .pside > section:first-child summary h3.sec { margin-top: 6px; }
+  @media (max-width: 1100px) { .pcols { grid-template-columns: minmax(0, 1fr); } .pcols > .pside { position: static; max-height: none; overflow: visible; } }
+  .qgroup h4 a.qthread { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--rule); }
+  .qgroup h4 a.qthread:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  h3.sec { font-family: var(--font-ui); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
+           font-weight: 600; margin: 34px 0 12px; }
+  /* (b) the people: one card per person, the whole card a link */
+  .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  a.pc { display: block; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--rule-soft);
+         border-radius: var(--radius-lg); padding: 14px 16px; }
+  a.pc:hover { border-color: var(--accent); }
+  .pc .n { font-family: var(--font-title); font-size: 20px; color: var(--ink); margin: 0 0 4px; }
+  .pc .role { font-size: 12.5px; color: var(--ink-soft); margin: 0 0 8px; line-height: 1.4; }
+  .pc .st { font-size: 13px; color: var(--ink); margin: 0; line-height: 1.45; }
+  .pc .st .dt { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-right: 6px; }
+  .pc .blip { font-size: 14.5px; color: var(--ink); margin: 0; line-height: 1.5; }   /* 0.141.0: who they are to PF */
+  a.pc.personlink { border-bottom: 1px solid var(--rule-soft); color: inherit; }
+  a.pc.personlink:hover { color: inherit; border-color: var(--accent); }
+  .pc.nocard { background: transparent; border-style: dashed; }
+  .pc.nocard .role { color: var(--muted); }
+  /* (c) due */
+  ol.due { margin: 0; padding-left: 26px; font-size: 16px; line-height: 1.55; }
+  ol.due > li { margin: 0 0 12px; }
+  ol.due ul { margin: 6px 0 0; padding-left: 20px; font-size: 14.5px; color: var(--ink-soft); }
+  .duebox article.md > ol { font-size: 16px; line-height: 1.55; }
+  .duebox article.md > ol > li { margin-bottom: 12px; }
+  .duebox article.md ul { font-size: 14.5px; color: var(--ink-soft); }
+  /* (d) the questions: a box per line, ticked ones sink */
+  .qgroup { margin: 0 0 24px; }
+  .qgroup h4 { font-family: var(--font-title); font-weight: 500; font-size: 22px; color: var(--ink); margin: 0 0 8px; }
+  .qgroup ul { list-style: none; margin: 0; padding: 0; }
+  .qgroup li { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--rule-soft); font-size: 16px; line-height: 1.5; }
+  .qgroup li:first-child { border-top: 0; }
+  .qgroup li input { width: 19px; height: 19px; margin: 3px 0 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+  /* Text can be selected and copied. Only the checkbox toggles completion. */
+  .qgroup li .qt { min-width: 0; cursor: text; user-select: text; }
+  .qgroup li .qt a { -webkit-user-drag: none; }   /* a line that opens on a name still selects from its first word */
+  .qgroup li .qt .must { user-select: none; }      /* the must chip is the prep's mark, not words to paste */
+  /* a must-ask question: the prep marks it `_must_` at the end of the line; the page shows a small tag, never the underscores (9/25) */
+  .qgroup li .must { display: inline-block; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+                     color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 6px; margin-left: 8px; vertical-align: 2px; }
+  .qgroup li.done .qt { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--rule); }
+  .qgroup li .more { display: block; font-size: 14px; color: var(--ink-soft); margin-top: 4px; }
+  /* (e) points per person */
+  .points { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 30px; }
+  .points .pp h4 { font-family: var(--font-title); font-weight: 500; font-size: 20px; margin: 0 0 6px; color: var(--ink); }
+  .points .pp ul { margin: 0 0 14px; padding-left: 20px; font-size: 15px; line-height: 1.5; }
+  .points .pp li { margin: 0 0 6px; }
+  /* (f) notes */
+  textarea.notes { width: 100%; min-height: 220px; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.55;
+                   padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--surface); color: var(--ink); resize: vertical; }
+  textarea.notes:focus { outline: none; border-color: var(--accent); }
+  .saved { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; min-height: 1.2em; }
+  .saved.err { color: var(--danger); }
+  /* a ledger id: the item's words, the id beside them */
+  /* (a2) Decide before, and the close: the lede, drawn first (0.66, the 10/06 review's finding 4) */
+  .decide { background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius-lg); padding: 6px 20px 10px; margin: 0 0 8px; }
+  .decide article.md { font-size: 16px; line-height: 1.55; }
+  .rest article.md { font-size: 14.5px; }
+  .rest h4 { font-family: var(--font-title); font-weight: 500; font-size: 19px; margin: 22px 0 6px; color: var(--ink-soft); }
+  details.qfold > summary { list-style: none; cursor: pointer; }
+  details.qfold > summary::-webkit-details-marker { display: none; }
+  details.qfold > summary h3.sec { display: inline-block; }
+  details.qfold > summary::before { content: "\25BE "; color: var(--muted); font-size: 11px; }
+  details.qfold:not([open]) > summary::before { content: "\25B8 "; }
+  .rest details.fold { margin: 6px 0 10px; }
+  .rest details.fold > summary { cursor: pointer; color: var(--ink-soft); }
+  .lead { color: var(--muted); font-size: 14px; }
+  .empty { color: var(--muted); font-family: var(--font-display); font-size: 15px; }
+  .intro { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 6px; }
+  /* 0.142.0 (the 12/03 look at the 12/02 New Law prep: the line under On the call, the day, the hours and a teammate's invite,
+     sat about 40 px in from the cards): the prep's opening lines are often written as a quote, and are drawn in line with
+     the cards above them */
+  #sheet div.intro blockquote { margin: 12px 0 0; padding: 0; border: 0; background: none; }
+  #sheet div.intro blockquote p { margin: 0 0 6px; }
+  /* 0.141.0: each section opens with its name in the title
+     lettering; what it holds sits under the name on a panel with no frame (Decide before's warmer); a stoke, a person on
+     the call and a person's points are cards; the questions are rows on their panels. The box tokens are viewer-tokens.css's. */
+  /* the four boxes: a panel (The brief, Updates to share, the refresher, To show, the rest), the warmer lead panel
+     (Decide before), a card (a stoke, a person on the call, a person's points), rows (the questions) */
+  #sheet section.psec[data-sec=who] article.md { font-size: 16.5px; line-height: 1.64; }
+  #sheet section.psec[data-sec=who] article.md p { margin: 0 0 12px; }
+  #sheet section.psec .decide { border: 0; background: none; padding: 0; margin: 0; box-shadow: none; }
+  #sheet section.psec .decide article.md, #sheet section.psec .rest article.md, #sheet section.psec .showbox article.md { background: none; border: 0; box-shadow: none; padding: 0; }
+  #sheet a.pc, #sheet .pc { border: 0; background: var(--card); border-radius: 8px; padding: 14px 16px; }
+  #sheet a.pc:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+  #sheet .pc.nocard { background: transparent; box-shadow: inset 0 0 0 1px var(--rule-soft); }
+  #sheet .points .pp { background: var(--card); border-radius: 8px; padding: 12px 16px 4px; }
+  #sheet .stokebox li.stoke { background: var(--card); border-radius: 8px; }
+  #sheet .stokebox .sk-ask { border-top-color: var(--hair); }
+  #sheet .qgroup li { border-top-color: var(--hair); }
+  #sheet .lbox { border: 0; background: var(--panel); border-radius: var(--round); }
+  #sheet textarea.notes { border: 0; background: var(--card); border-radius: 8px; box-shadow: inset 0 0 0 1px var(--hair); }
+  /* the chapter: each section's name in the title lettering, on the page, its content on its panel under it */
+  #sheet section.psec { margin: 40px 0 0; }
+  #sheet .pcols > .pmain > section.psec:first-child, #sheet .pcols > .pside > section.psec:first-child { margin-top: 8px; }
+  #sheet section.psec > h3.sec, #sheet section.psec > details > summary h3.sec { font-family: var(--font-title); font-size: 27px; line-height: 1.1; letter-spacing: 0;
+    text-transform: none; color: var(--accent); font-weight: 400; margin: 0 0 12px; }
+  #sheet section.psec[data-sec=questions] > details > summary::before { display: none; }
+  #sheet > h3.sec#transcript, #sheet .pcols h3.sec#transcript, #sheet .pbelow h3.sec#transcript { font-family: var(--font-title); font-size: 27px; line-height: 1.1;
+    letter-spacing: 0; text-transform: none; color: var(--accent); font-weight: 400; margin: 34px 0 12px; }   /* the transcript's name like the others */
+  #sheet .tx[data-tx] { border: 0; background: var(--panel); border-radius: var(--round); box-shadow: none; }   /* and its box a panel */
+  #sheet section.psec > h3.sec + .rest, #sheet section.psec > h3.sec + .decide, #sheet section.psec > h3.sec + .showbox, #sheet section.psec > h3.sec + .duebox {
+    background: var(--panel); border-radius: var(--round); padding: 16px 22px 10px; }
+  #sheet section.psec > h3.sec + .decide { background: var(--panel-lead); }
+  #sheet section.psec[data-sec=questions] .qgroup { background: var(--panel); border-radius: var(--round); padding: 12px 18px 4px; margin: 0 0 14px; }
+  #sheet section.psec[data-sec=rest] .rest > .psec + .psec { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--hair); }
+  #sheet section.psec[data-sec=rest] .rest h4 { font-family: var(--font-title); font-size: 22px; color: var(--accent); }
+  #sheet .points .pp h4 { font-family: var(--font-title); font-size: 22px; color: var(--accent); }
+  @media (max-width: 760px) {
+    main { padding: 18px 16px 90px; }
+    .ch h2 { font-size: 30px; }
+    .people, .points { grid-template-columns: 1fr; }
+    .qgroup li { font-size: 15.5px; }
+    .press { padding: 12px 14px; }
+  }
+</style>
+</head>
+<body data-noquest>
+<header class="bar">
+  <img class="mark" src="/static/sun-mark.png" alt="" width="36" height="28">
+  <h1>The call</h1>
+  <span class="sub" id="crumb"></span>
+  <span class="spacer"></span>
+  <nav class="panels" data-page="call"></nav>
+</header>
+<main id="main"><div class="sheet" id="sheet"><p class="lead">Reading the call…</p></div></main>
+<script src="/static/viewer-common.js"></script>
+<script src="/static/transcript.js"></script>
+<script src="/static/live-box.js"></script>
+<script>
+// ---- the call screen (0.47.0, 2026-09-23; ledger T-0168, T-0202 part 4, T-0206) ----
+// One flat page: the call and its two presses, a card per person, what is
+// due, the questions as boxes, the points per person, the notes box. No folds. One read (GET /api/call); two writes,
+// both into the prep file itself (POST /api/call/tick, POST /api/call/notes), so the Reader shows the same file.
+const { esc } = BV;
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+let DATA = null, NOTES_SENT = null;
+
+const clockOf = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase().replace(" ", ""); };
+function dayOf(iso) { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }); }
+function span(m) {
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60), rm = m % 60;
+  if (h < 24) return h + (h === 1 ? " hour" : " hours") + (rm ? " " + rm + " min" : "");
+  const d = Math.floor(h / 24), rh = h % 24;
+  return d + (d === 1 ? " day" : " days") + (rh ? " " + rh + (rh === 1 ? " hour" : " hours") : "");
+}
+function distance(s0, e0) {
+  const now = Date.now(), s = new Date(s0).getTime(), e = new Date(e0 || s0).getTime();
+  if (!isNaN(s) && now < s) return { text: "in " + span(Math.max(1, Math.round((s - now) / 60000))), live: false };
+  if (!isNaN(e) && now <= e) return { text: "now", live: true };
+  if (isNaN(s)) return { text: "", live: false };
+  return { text: "ended " + span(Math.max(1, Math.round((now - (isNaN(e) ? s : e)) / 60000))) + " ago", live: false };
+}
+
+// 0.137.0: what the prep says goes through the shared door (BV.ledger.doc): a card or a file it links reads as its name, an
+// item it names as the item's chip, which opens the item; the page's own code-and-words links (linkRefs) are gone
+// a code that names no list is read on the prep's own list (DATA.defaultProject, the server's), as the page always did
+const inl = s => BV.ledger.doc(BV.inline(String(s || "")), (DATA && DATA.defaultProject) || "");
+const mdh = s => BV.ledger.doc(BV.md(String(s || "")), (DATA && DATA.defaultProject) || "");
+// the card's role line up to its first "(" or " — ", so the brain's own asides stay off the card; the whole line is the hover (0.47.1)
+const roleShort = s => { const t = plain(s); const cut = [t.indexOf("("), t.indexOf(" — ")].filter(i => i > 0); return (cut.length ? t.slice(0, Math.min(...cut)) : t).trim().replace(/[.,;:]+$/, ""); };
+const personName = path => { const slug = String(path).split("/").pop().replace(/\.md$/, "");
+  const p = ((DATA && DATA.people) || []).find(x => x.slug === slug); return p ? (p.cardName || p.name) : BV.slugWords ? BV.slugWords(slug) : slug; };
+const plain = s => String(s || "").replace(/\*\*|__/g, "").replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => b || (/^people\//.test(a) ? personName(a) : a.split("/").pop().replace(/\.md$/, "")));
+
+// 0.137.0: a day written into a title (a prep's "PF team, call prep, 2026-11-24") reads as 11/24
+const dayWords = s => String(s || "").replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (m, y, mo, d) => `${+mo}/${+d}`);
+function header(ev, prep) {
+  const title = dayWords((ev && ev.title) || (prep && prep.title) || "A call");
+  const when = ev ? distance(ev.start, ev.end) : { text: "" };
+  const at = ev ? dayOf(ev.start) + ", " + clockOf(ev.start) + (ev.end ? " to " + clockOf(ev.end) : "")
+               : (prep && prep.fm && prep.fm.call ? dayOf(prep.fm.call) : "");
+  const presses = [];
+  // Demote the join link when the call ends, including while the page is open.
+  if (ev && ev.join) presses.push(`<a class="press ${callEnded() ? "quiet" : "go"}" data-join href="${esc(ev.join)}" target="_blank" rel="noopener">join the call</a>`);
+  if (ev && ev.calendarLink) presses.push(`<a class="press quiet" href="${esc(ev.calendarLink)}" target="_blank" rel="noopener">in the calendar</a>`);
+  // 0.138.0 (the look after 0.138.0's first pass: To show began about 2,570 px down, under the whole brief): a press on
+  // the first screen that brings it into view
+  if (prep && showOf(prep)) presses.push(`<a class="press go" href="#tshow" title="what you might put on screen in this call">what to show</a>`);
+  if (prep && stokeOf(prep)) presses.push(`<a class="press quiet" href="#tstoke" title="the connections to point out between the two sides">stokes</a>`);
+  if (DATA.reader) presses.push(`<a class="press quiet" href="${esc(DATA.reader)}">the prep as a document</a>`);
+  presses.push(`<a class="press quiet" href="/">back to Today</a>`);
+  // Calendar titles use their own words. Skip glossary links and keep the last two words together.
+  const sub = prep && ev && prep.title && prep.title !== ev.title ? dayWords(prep.title).replace(/ (\S+)$/, " $1") : "";
+  return `<div class="ch no-gloss"><div class="l"><h2>${esc(title)}</h2>
+      <p class="when">${when.text ? `<span class="d${when.live ? " live" : ""}" id="dist">${esc(when.text)}</span> · ` : ""}<span class="at">${esc(at)}</span></p>
+      ${sub ? `<p class="intro">${esc(sub)}</p>` : ""}</div>
+    <div class="r">${presses.join("")}</div></div>`;
+}
+
+function peopleHTML(people) {
+  const rows = (people || []).filter(p => !p.self);
+  if (!rows.length) return "";
+  return `<h3 class="sec">On the call</h3><div class="people">${rows.map(p => {
+    if (!p.slug) return `<div class="pc nocard"><p class="n">${esc(p.name)}</p><p class="role meta">no card</p></div>`;
+    const st = p.stands ? `<p class="st"><span class="dt" title="${esc(p.stands.date || "")}">${esc(dayWords(p.stands.date || ""))}</span>${esc(plain(p.stands.text))}</p>`
+                        : p.status ? `<p class="st">${esc(plain(p.status))}</p>` : "";
+    // Show the card summary when available, otherwise the role and status. A modified click opens People.
+    const say = p.blip ? `<p class="blip">${esc(p.blip)}</p>`
+      : (p.role ? `<p class="role" title="${esc(plain(p.role))}">${esc(roleShort(p.role))}</p>` : "") + st;
+    return `<a class="pc personlink" data-person="${esc(p.slug)}" href="/people?open=${encodeURIComponent(p.slug)}"><p class="n">${esc(p.cardName || p.name)}</p>${say}</a>`;
+  }).join("")}</div>`;
+}
+
+// a must-ask line ends `_must_` in the file; the must lines lead each subject, ticked ones still sink (0.66, 10/06)
+const isMust = it => /_must_/.test(it.text);
+function questionsHTML(groups, open = true) {
+  if (!groups || !groups.length) return "";
+  // 2026-10-09 (asked on the team call): the questions fold, open by default, so a long list can be put away; 0.136.0:
+  // the prep's layout says whether it starts open
+  return `<details class="fold qfold"${open ? " open" : ""}><summary><h3 class="sec">Questions</h3></summary>` + groups.map((g, gi) => {
+    const items = g.items.slice().sort((a, b) => (a.checked !== b.checked ? (a.checked ? 1 : -1)
+      : isMust(a) !== isMust(b) ? (isMust(a) ? -1 : 1) : a.line - b.line));
+    const head = g.subject ? (g.thread ? `<a class="qthread" href="${esc(g.thread.href)}" title="open its thread">${inl(g.subject)}</a>` : inl(g.subject)) : "";
+    return `<div class="qgroup" data-g="${gi}">${head ? `<h4>${head}</h4>` : ""}<ul>${items.map(it =>
+      `<li class="${it.checked ? "done" : ""}" data-line="${it.line}"><input type="checkbox" id="q${it.line}" aria-labelledby="qt${it.line}" title="tick it: asked" ${it.checked ? "checked" : ""}>
+        <span class="qt" id="qt${it.line}">${inl(it.text.replace(/\s*_must_\s*/g, " ").trim())}${/_must_/.test(it.text) ? `<span class="must">must</span>` : ""}${it.more && it.more.length ? `<span class="more">${inl(it.more.map(s => s.trim()).join(" "))}</span>` : ""}</span></li>`).join("")}</ul></div>`;
+  }).join("") + `</details>`;
+}
+
+function pointsHTML(points) {
+  if (!points || !points.length) return "";
+  return `<h3 class="sec">Points per person</h3><div class="points">${points.map(p => `<div class="pp">${p.name ? `<h4>${inl(p.name)}</h4>` : ""}
+    <ul>${p.items.map(t => `<li>${inl(String(t).split("\n").map(s => s.trim()).join(" "))}</li>`).join("")}</ul></div>`).join("")}</div>`;
+}
+
+// "Decide before, and the close" is the lede of a v3 prep since 10/06: drawn first, under the header, and left out of
+// "The rest of the prep". The server parses it as an ordinary section today (parse_prep kind "other"), so the page
+// finds it by its title; a server that sends prep.decide is read first.
+const DECIDE_RE = /^(\d+\.\s*)?decide before/i;
+// 0.129.0: a prep section's name for the Anatomy (anatomy.json, pages["/call"]): the format's sections by their own
+// words, any other section by its title made into a word, so a section the format does not name is still found
+function secKey(title) {
+  const t = String(title || "").replace(/^\d+[a-z]?\.\s*/i, "").trim().toLowerCase();
+  if (/^decide before/.test(t)) return "decide";
+  if (/^(who they are|the brief)/.test(t)) return "who";   // the brief opens every prep since 11/18 evening
+  if (/run-?sheet/.test(t)) return "runsheet";
+  if (/^updates to share/.test(t)) return "updates";
+  if (/^to show\b/.test(t)) return "show";   // 0.138.0: what you might put on screen in this call
+  if (/^(to )?stokes?\b/.test(t)) return "stoke";   // 0.140.0: the connections to point out on an introduction call
+  if (/^since last time/.test(t)) return "since";
+  if (/^context/.test(t)) return "context";
+  return t.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+}
+function decideOf(prep) {
+  if (!prep) return null;
+  if (prep.decide && prep.decide.md != null) return prep.decide;
+  return (prep.sections || []).find(s => DECIDE_RE.test(s.title || "")) || null;
+}
+// Draw the prep's 'To show' section under 'Decide before'. Each link to a brain file
+// (written as its path, or as /reader?path= or /preview?path=) is a press that opens the file in the side panel, the
+// shared file press, so a page, a picture or a video is on screen beside the prep with one press.
+const SHOW_RE = /^(\d+[a-z]?\.\s*)?to show\b/i;
+const showOf = prep => ((prep && prep.sections) || []).find(s => SHOW_RE.test(s.title || "")) || null;
+function showTarget(href) {
+  const h = String(href || "").replace(/&amp;/g, "&");
+  const m = /^\/(?:reader|preview)\?(?:[^#]*&)?path=([^&#]+)/.exec(h);
+  if (m) { try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+  return /^[a-z0-9][\w.\-]*(\/[\w.\- +]+)+\.[a-z0-9]{2,5}$/i.test(h) ? h : "";
+}
+function showPresses(html) {
+  return String(html).replace(/<a\b([^>]*)\bhref="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/g, (m, a1, href, a2, label) => {
+    const t = showTarget(href);
+    return t ? `<span class="filelink showpress" data-open="${esc(t)}" title="opens beside the page">${label}</span>` : m;
+  });
+}
+function showHTML(s) {
+  if (!s || !String(s.md || "").trim()) return "";
+  return `<h3 class="sec" id="tshow">To show</h3><div class="showbox"><article class="md">${showPresses(mdh(s.md))}</article></div>`;
+}
+// Draw the prep's Stokes section under To show, with each line's
+// closing "Ask <name>:" set off so the question is found at a glance. A section the prep has not filled yet (the
+// skeleton's pointer, all in italics) is drawn as it is.
+const STOKE_RE = /^(\d+[a-z]?\.\s*)?(to\s+)?stokes?\b/i;
+const stokeOf = prep => ((prep && prep.sections) || []).find(s => STOKE_RE.test(s.title || "")) || null;
+// Each stoke is drawn as a
+// card of its own, the two people it connects on top, the connection under them, and the question that starts it on a
+// line of its own with whom to ask; the line in the file is unchanged (`- **A and B:** ... _Ask A:_ question`). A section
+// whose lines are not in that shape (the skeleton's pointer) is drawn as it is written.
+function stokeHTML(s) {
+  if (!s || !String(s.md || "").trim()) return "";
+  const body = mdh(s.md).replace(/<em>(Ask\b[^<]*:)<\/em>/g, `<em class="ask">$1</em>`);
+  const plainBox = `<h3 class="sec" id="tstoke">Stokes</h3><div class="stokebox"><article class="md">${body}</article></div>`;
+  const tpl = document.createElement("template"); tpl.innerHTML = body;
+  const lis = [...tpl.content.querySelectorAll("li")];
+  if (!lis.length) return plainBox;
+  const ser = nodes => nodes.map(x => x.nodeType === 3 ? esc(x.nodeValue) : x.nodeType === 1 ? x.outerHTML : "").join("").trim();
+  const cards = lis.map(li => {
+    const kids = [...li.childNodes].filter(x => !(x.nodeType === 3 && !x.nodeValue.trim()) && x.nodeType !== 8);
+    const lead = kids[0] && kids[0].nodeType === 1 && kids[0].tagName === "STRONG" ? kids[0] : null;
+    const ask = li.querySelector("em.ask");
+    if (!lead || !ask || ask.parentNode !== li) return null;
+    const all = [...li.childNodes], at = all.indexOf(ask);
+    const link = all.slice(all.indexOf(lead) + 1, at), q = all.slice(at + 1);
+    return `<li class="stoke"><div class="sk-who">${lead.innerHTML.replace(/:\s*$/, "")}</div>`
+      + `<div class="sk-link">${ser(link)}</div>`
+      + `<div class="sk-ask"><span class="sk-askwho">${esc(ask.textContent.replace(/:\s*$/, ""))}</span> <span class="sk-q">${ser(q)}</span></div></li>`;
+  });
+  if (cards.some(c => !c)) return plainBox;
+  return `<h3 class="sec" id="tstoke">Stokes</h3><div class="stokebox"><ol class="stokes">${cards.join("")}</ol></div>`;
+}
+// 0.140.0: the live box (live-box.js, the one Today draws too): what a session following the call hears worth your
+// attention, kept current every few seconds while the call runs; hidden until a session follows it
+const callNow = () => { const ev = DATA && DATA.event; if (!ev) return false;
+  const s = new Date(ev.start).getTime(), e = new Date(ev.end || ev.start).getTime(), n = Date.now();
+  return !isNaN(s) && n >= s - 15 * 60000 && n <= (isNaN(e) ? s : e) + 30 * 60000; };
+// the box's place exists when a session has followed this call, or the call is today and not over (a session may start
+// following it any minute); on any other prep the page is drawn as it was
+const callToday = () => { const ev = DATA && DATA.event; if (!ev || callEnded()) return false;
+  const d = new Date(), today = DATA.today || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return String(ev.date || ev.start || "").slice(0, 10) === today; };
+const liveHTML = () => (DATA.live && DATA.live.exists) || callToday()
+  ? `<section class="psec" data-sec="live"${DATA.live && DATA.live.exists ? "" : " hidden"}><div data-livebox></div></section>` : "";
+// 0.142.0 (the 12/03 look: on the New Law call the replay of What came up live headed the side column, so your notes and
+// the questions were a scroll of that column away; a live call with many items would do the same): the box heads the side
+// column folded, the newest one while the call runs (an item with its why and its line is 150 to 230 px, so two put the
+// questions under the first screen), only its counts by kind once it has ended, the rest one press away ("14 earlier",
+// "all 15"), so your notes and the first questions stay on the first screen
+const LIVE_LATEST = v => v && v.state === "ended" ? 0 : 1;
+function liveMount() {
+  const el = document.querySelector("[data-livebox]");
+  if (el && DATA.prep && BV.liveBox) BV.liveBox.mountCall(el, DATA.prep.path, { active: callNow, view: DATA.live, latest: LIVE_LATEST });
+}
+function decideHTML(d) {
+  if (!d || !String(d.md || "").trim()) return "";
+  return `<h3 class="sec">${esc(String(d.title || "Decide before, and the close").replace(/^\d+\.\s*/, ""))}</h3><div class="decide"><article class="md">${mdh(d.md)}</article></div>`;
+}
+
+// 0.97.0 (2026-10-29): the transcript of the call, uploaded here or pulled from Gemini by a session (transcript.js). Once
+// the call has ended it is drawn right under the header, since bringing the call in is then the next thing to do;
+// before that it sits after the notes box.
+function txCtx() {
+  const ev = DATA.event, prep = DATA.prep;
+  return { prep: prep ? prep.path : null, date: (prep && prep.fm && prep.fm.call) || (ev && String(ev.date || ev.start || "").slice(0, 10)) || null,
+           meeting: (ev && ev.title) || null };
+}
+function callEnded() {
+  const ev = DATA.event, prep = DATA.prep;
+  if (ev) { const e = new Date(ev.end || ev.start).getTime(); return !isNaN(e) && Date.now() > e; }
+  if (prep && prep.fm && /^held$/i.test(String(prep.fm.status || ""))) return true;
+  return !!(prep && prep.fm && prep.fm.call && prep.fm.call < (DATA.today || ""));
+}
+const txHTML = () => BV.transcript ? BV.transcript.section(txCtx()) : "";
+function txMount() { if (BV.transcript) BV.transcript.mount(document.querySelector("[data-tx]"), txCtx(), false); }
+
+function render() {
+  const ev = DATA.event, prep = DATA.prep;
+  const ended = callEnded();
+  $("#crumb").textContent = prep ? prep.path.split("/").pop() : (ev ? "no prep yet" : "");
+  document.title = dayWords((ev && ev.title) || (prep && prep.title) || "The call") + " · the call";
+  let h = header(ev, prep) + (ended ? txHTML() : "") + peopleHTML(DATA.people);
+  if (!prep) {
+    h += `<h3 class="sec">The prep</h3>` + (DATA.canWrite
+      ? `<p class="empty">No prep is written for this call yet.</p><p><button class="press" id="write">no prep yet, write one</button></p><p class="saved" id="writemsg"></p>`
+      : `<p class="empty">No prep is written for this call, and nobody on it has a card to write one from.</p>`);
+    if (!ended) h += txHTML();
+    $("#sheet").innerHTML = h;
+    txMount();
+    return;
+  }
+  const decide = decideOf(prep);
+  // 0.129.0 (2026-11-18, the call prep in the Anatomy): each section of the prep is wrapped in one element named by
+  // what it is (data-sec), so the "?" press finds it by name and says how it is filled; a block wrapper with no box of
+  // its own, so the page looks as it did
+  const wrap = (key, html) => html ? `<section class="psec" data-sec="${key}">${html}</section>` : "";
+  const secHTML = s => wrap(secKey(s.title), `<h3 class="sec">${inl(s.title.replace(/^\d+\.\s*/, ""))}</h3><div class="rest"><article class="md">${mdh(s.md)}</article></div>`);
+  const others = (prep.sections || []).filter(s => s !== decide && !DECIDE_RE.test(s.title || ""));
+  // Show any introductory section above Decide before immediately below the call header.
+  const show = showOf(prep), stoke = stokeOf(prep);
+  const own = s => s !== show && s !== stoke;   // the sections drawn as blocks of their own
+  const lead = decide && decide.line != null ? others.filter(s => own(s) && s.line != null && s.line < decide.line) : [];
+  // 0.136.0 (2026-11-26, the owner's "Yes, extend it"): the prep is drawn by the shared drawing (BV.item.draw) from the
+  // prep's layout, each block what this page drew before and in its order by default; the member's own order comes in
+  // the page's head (window.BV_LAYOUTS). With prep in hand_drawing the page draws it as it did, below.
+  const lay = BV.item && BV.item.layout("prep");
+  if (lay) {
+    const qLines0 = (prep.questions || []).flatMap(g => (g.items || []).map(i => i.line)).filter(n => n != null);
+    const firstQ0 = qLines0.length ? Math.min(...qLines0) : Infinity;
+    const before0 = others.filter(s => own(s) && s.line != null && s.line < firstQ0 && !lead.includes(s));
+    const rest0 = others.filter(s => own(s) && !before0.includes(s) && !lead.includes(s));
+    const blocks = {
+      head: () => header(ev, prep),
+      lead: () => lead.map(secHTML).join(""),
+      decide: () => wrap("decide", decideHTML(decide)),
+      show: () => wrap("show", showHTML(show)),
+      stoke: () => wrap("stoke", stokeHTML(stoke)),
+      live: () => liveHTML(),
+      people: () => wrap("people", peopleHTML(DATA.people)),
+      intro: () => prep.intro ? `<div class="intro">${mdh(prep.intro)}</div>` : "",
+      due: () => prep.due ? wrap("due", `<h3 class="sec">${esc(prep.due.title)}</h3><div class="duebox">${mdh(prep.due.md)}</div>`) : "",
+      before: () => before0.map(secHTML).join(""),
+      questions: b => wrap("questions", questionsHTML(prep.questions, BV.item.open(b, true))),
+      points: () => wrap("points", pointsHTML(prep.points)),
+      notes: () => wrap("notes", `<h3 class="sec">Your notes</h3><textarea class="notes" id="notes" placeholder="notes for this call, saved into the prep when you click away">${esc(prep.notes ? prep.notes.text : "")}</textarea><p class="saved" id="savemsg"></p>`),
+      transcript: () => txHTML(),
+      rest: () => rest0.length ? wrap("rest", `<h3 class="sec">The rest of the prep</h3><div class="rest">${rest0.map(s => `<div class="psec" data-sec="${secKey(s.title)}"><h4>${inl(s.title.replace(/^\d+\.\s*/, ""))}</h4><article class="md">${mdh(s.md)}</article></div>`).join("")}</div>`) : "",
+    };
+    // once the call has ended, bringing the transcript in is the next thing to do: it sits under the head, wherever the
+    // layout puts it (0.97.0's rule, kept)
+    const tx = lay.find(b => b.block === "transcript");
+    // 0.137.0: the head (and, once the call has ended, the transcript) across the page; under it the main column and, at
+    // the side, the blocks the layout puts there (the questions and your notes by default)
+    const top = lay.filter(b => b.block === "head" || (ended && b === tx));
+    const rest = lay.filter(b => !top.includes(b));
+    // 0.137.0, the third pass (the look after the second pass: the questions column ended about 2,600 px down while the
+    // left one ran to 4,800): the columns hold what the layout puts up to its last side block; what it puts after that
+    // (points per person, the transcript, the rest of the prep by default) spans the page below them
+    const side = rest.filter(b => b.side);
+    const lastSide = side.length ? rest.indexOf(side[side.length - 1]) : -1;
+    const main = rest.filter((b, k) => !b.side && k < lastSide), below = rest.filter((b, k) => !b.side && k > lastSide);
+    $("#sheet").innerHTML = BV.item.draw(top, blocks, null, "")
+      + (side.length ? `<div class="pcols"><div class="pmain">${BV.item.draw(main, blocks, null, "")}</div><div class="pside">${BV.item.draw(side, blocks, null, "")}</div></div>`
+        + `<div class="pbelow">${BV.item.draw(below, blocks, null, "")}</div>`
+        : BV.item.draw(rest, blocks, null, ""));
+    NOTES_SENT = prep.notes ? prep.notes.text : "";
+    if (BV.ledger && BV.ledger.prime) BV.ledger.prime();   // the chips read their items once the lists are read
+    txMount();
+    liveMount();
+    markPeople();
+    return;
+  }
+  h = header(ev, prep) + (ended ? txHTML() : "") + liveHTML() + lead.map(secHTML).join("") + wrap("decide", decideHTML(decide)) + wrap("show", showHTML(show)) + wrap("stoke", stokeHTML(stoke)) + wrap("people", peopleHTML(DATA.people));
+  if (prep.intro) h += `<div class="intro">${mdh(prep.intro)}</div>`;
+  if (prep.due) h += wrap("due", `<h3 class="sec">${esc(prep.due.title)}</h3><div class="duebox">${mdh(prep.due.md)}</div>`);
+  // 2026-10-09: a section the prep carries before its
+  // ## Questions draws before the questions here too; only what follows them in the file goes to The rest of the prep.
+  const qLines = (prep.questions || []).flatMap(g => (g.items || []).map(i => i.line)).filter(n => n != null);
+  const firstQ = qLines.length ? Math.min(...qLines) : Infinity;
+  const before = others.filter(s => own(s) && s.line != null && s.line < firstQ && !lead.includes(s));
+  h += before.map(secHTML).join("");
+  h += wrap("questions", questionsHTML(prep.questions));
+  h += wrap("points", pointsHTML(prep.points));
+  h += wrap("notes", `<h3 class="sec">Your notes</h3><textarea class="notes" id="notes" placeholder="notes for this call, saved into the prep when you click away">${esc(prep.notes ? prep.notes.text : "")}</textarea><p class="saved" id="savemsg"></p>`);
+  if (!ended) h += txHTML();
+  const rest = others.filter(s => own(s) && !before.includes(s) && !lead.includes(s));
+  if (rest.length)
+    h += wrap("rest", `<h3 class="sec">The rest of the prep</h3><div class="rest">${rest.map(s => `<div class="psec" data-sec="${secKey(s.title)}"><h4>${inl(s.title.replace(/^\d+\.\s*/, ""))}</h4><article class="md">${mdh(s.md)}</article></div>`).join("")}</div>`);
+  $("#sheet").innerHTML = h;
+  NOTES_SENT = prep.notes ? prep.notes.text : "";
+  if (BV.ledger && BV.ledger.prime) BV.ledger.prime();   // the chips read their items once the lists are read
+  txMount();
+  liveMount();
+  markPeople();
+}
+// Link names to cards and show summaries on hover. Prefer people attending the call.
+function markPeople() {
+  if (!BV.personMark || !DATA.prep) return;
+  BV.personMark($("#sheet"), (DATA.people || []).map(p => p.slug).filter(Boolean));
+}
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || (url + " answered " + r.status));
+  return j;
+}
+
+document.addEventListener("change", async e => {
+  const box = e.target.closest(".qgroup input[type=checkbox]"); if (!box) return;
+  const li = box.closest("li"), line = +li.dataset.line;
+  const g = DATA.prep.questions[+box.closest(".qgroup").dataset.g];
+  const it = g.items.find(x => x.line === line);
+  try {
+    await post("/api/call/tick", { path: DATA.prep.path, line, checked: box.checked, text: it.text });
+    it.checked = box.checked;
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  } catch (err) {
+    box.checked = !box.checked;
+    alert(err.message);
+  }
+});
+
+document.addEventListener("focusout", async e => {
+  if (e.target.id !== "notes") return;
+  const text = e.target.value, msg = $("#savemsg");
+  if (text === NOTES_SENT) return;
+  try {
+    await post("/api/call/notes", { path: DATA.prep.path, text });
+    NOTES_SENT = text;
+    msg.className = "saved"; msg.textContent = "saved into the prep at " + clockOf(new Date().toISOString());
+  } catch (err) { msg.className = "saved err"; msg.textContent = "not saved: " + err.message; }
+});
+
+document.addEventListener("click", async e => {
+  const w = e.target.closest("#write"); if (!w) return;
+  w.disabled = true; w.textContent = "writing the prep";
+  try {
+    const j = await post("/api/prep", { event_start: DATA.event.start, purpose: DATA.event.title || "" });
+    location.href = "/call?prep=" + encodeURIComponent(j.path);
+  } catch (err) { w.disabled = false; w.textContent = "no prep yet, write one"; $("#writemsg").className = "saved err"; $("#writemsg").textContent = err.message; }
+});
+
+window.addEventListener("beforeunload", () => {
+  const n = $("#notes");
+  if (n && DATA && DATA.prep && n.value !== NOTES_SENT)
+    navigator.sendBeacon && navigator.sendBeacon("/api/call/notes", new Blob([JSON.stringify({ path: DATA.prep.path, text: n.value })], { type: "application/json" }));
+});
+
+setInterval(() => {
+  const d = $("#dist"); if (!d || !DATA || !DATA.event) return;
+  const x = distance(DATA.event.start, DATA.event.end); d.textContent = x.text; d.classList.toggle("live", x.live);
+  const j = $("[data-join]"); if (j) { const over = callEnded(); j.classList.toggle("go", !over); j.classList.toggle("quiet", over); }
+}, 30000);
+
+async function load() {
+  const qs = params.get("prep") ? "prep=" + encodeURIComponent(params.get("prep"))
+           : params.get("start") ? "start=" + encodeURIComponent(params.get("start")) + (params.get("date") ? "&date=" + encodeURIComponent(params.get("date")) : "")
+           : "";
+  if (!qs) { $("#sheet").innerHTML = `<p class="empty">Open a call from Today's calls, or from a prep in the Reader.</p><p><a class="press quiet" href="/">back to Today</a></p>`; return; }
+  const r = await fetch("/api/call?" + qs);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $("#sheet").innerHTML = `<p class="empty">${esc(j.error || ("the call could not be read: " + r.status))}</p><p><a class="press quiet" href="/">back to Today</a></p>`; return; }
+  DATA = j;
+  // 0.140.0: the call's live box, read before the first drawing so a box that exists is drawn at once
+  if (j.prep && j.prep.path) {
+    try { const lr = await fetch("/api/call/live?prep=" + encodeURIComponent(j.prep.path)); if (lr.ok) DATA.live = await lr.json(); }
+    catch (e) { /* drawn without it; the box finds it on its own once the call is on */ }
+  }
+  // 0.138.0: a card named in the prep reads by the card's name (the person's name, not the file's slug), so the names are read first
+  if (BV.peopleNames) { try { await BV.peopleNames(); } catch (e) { /* drawn with the file's words */ } }
+  render();
+}
+load();
+</script>
+</body>
+</html>

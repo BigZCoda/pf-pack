@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search</title>
+<link rel="stylesheet" href="/static/viewer-tokens.css">
+<link rel="icon" type="image/png" href="/static/sun-favicon.png">
+<style>
+  /* layout only; every color and font comes from viewer-tokens.css */
+  body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .stage { flex: 1; position: relative; min-height: 0; overflow: hidden; display: flex; }
+  main { flex: 1; overflow: auto; overflow-x: hidden; padding: 22px 34px 90px; }
+  /* two columns at a computer's width, as the thread page and Replies: the box and the results in the main one; by
+     meaning in the side one, beside the first results, scrolling with the page (never on its own, never cut) */
+  .sheet { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr;
+           column-gap: 24px; align-items: start; }
+  .sheet > #band { grid-column: 1; grid-row: 1; }
+  .sheet > .maincol { grid-column: 1; grid-row: 2; min-width: 0; }
+  /* where by meaning does not read (tasks and questions, what you asked) the page is one column, never an empty one beside it */
+  .sheet.onecol { max-width: 1000px; grid-template-columns: minmax(0, 1fr); }
+  .sheet.onecol > .sidecol { display: none; }
+  .sheet > .sidecol { grid-column: 2; grid-row: 1 / span 2; min-width: 0; margin-top: 26px; container-type: inline-size; }   /* clear of the done tab, as on Replies */
+
+  /* the one thing on the page: the box, as tall as a press you cannot miss, and under it where to look */
+  section.findband { border: 2px solid var(--accent); padding: 18px 22px 14px; margin: 0 0 20px; }
+  .findband input[type=search] { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 26px; padding: 14px 16px;
+        border: 2px solid var(--accent); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
+  .findband input[type=search]:focus { outline: none; background: var(--surface); }
+  .arearow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .arearow .lt-pick select { font-size: 14px; padding: 4px 12px; max-width: min(320px, 70vw); }
+  /* 0.128.9 (the first look, principle 9): the count's line is held before the count arrives, so the first result does not
+     drop when it does */
+  .arearow .sum { margin-left: auto; font-size: 13px; color: var(--muted); min-height: 1.5em; line-height: 1.5em; }
+  .arearow button.only { font: inherit; font-size: 13px; padding: 3px 11px; border: 1px solid var(--accent); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .arearow button.only[hidden] { display: none; }
+  .arearow .sum:empty { display: none; }
+
+  /* the last time you asked: the first result, drawn with the task card or the row for what you wrote on no list */
+  section.asked { margin: 0 0 6px; }
+  section.asked[hidden] { display: none; }
+  .ahead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 2px 0 8px; }
+  .ahead .kicker { color: var(--accent); }
+  .ahead .when { font-size: 13px; color: var(--muted); }
+  .asked details.lt-fold { margin: 10px 0 4px; }
+
+  /* the results by their words, in the order the search gives them: threads, tasks and questions, people, chats, files.
+     Tasks and questions are the task card in its list option; the rest are the header box's own rows (BV.search.row),
+     given the page's width (the .fsres look, set in place instead of floating) */
+  .ghead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 22px 0 8px; }
+  .ghead .glabel { margin: 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 400; font-family: var(--font-ui); }
+  .ghead .n { font-size: 12px; color: var(--muted); }
+  #words > .ghead:first-child { margin-top: 18px; }
+  .fsres.inpage .fsrow .w i { font-style: normal; color: var(--accent); }
+  .fsres.inpage { position: static; z-index: auto; width: auto; max-height: none; overflow: visible; box-shadow: var(--frame);
+                  border: 1px solid var(--rule); border-radius: var(--radius-lg); padding: 6px; }
+  .fsres.inpage .fsrow { padding: 8px 10px; }
+  .fsres.inpage .fsrow .t { font-family: var(--font-display); font-size: 15.5px; }
+  .fsres.inpage .fsrow .s { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13px; }
+  .fsres.inpage .fsrow + .fsrow { border-top: 1px solid var(--rule-soft); border-radius: 0; }
+  ol.tcs { list-style: none; margin: 0; padding: 0; }
+  button.linkish { font: inherit; font-size: 12.5px; background: none; border: 0; padding: 0; color: var(--accent); border-bottom: 1px dotted var(--accent); cursor: pointer; }
+  .none { margin: 6px 0 10px; font-size: 14px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { font: inherit; font-size: 13px; padding: 3px 11px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .chips button:hover { border-color: var(--accent); }
+
+  /* by meaning: a place of its own, so its arriving moves nothing you are reading */
+  details.meaning { padding: 14px 16px 14px; margin: 0 0 16px; }
+  details.meaning[hidden] { display: none; }
+  details.meaning > summary { list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; cursor: pointer;
+       font-family: var(--font-display); font-size: 18px; font-weight: 400; color: var(--ink); }
+  details.meaning > summary::-webkit-details-marker { display: none; }
+  details.meaning > summary .mstate { font-family: var(--font-ui); font-size: 13px; color: var(--muted); }
+  details.meaning > summary .mstate.got { color: var(--accent); }
+  details.meaning p { margin: 9px 0 0; font-size: 13.5px; color: var(--ink-soft); }
+  details.meaning p.off { font-size: 13px; color: var(--muted); }
+  details.meaning .fsres.inpage { margin-top: 10px; box-shadow: none; padding: 2px; }
+  details.meaning .fsres.inpage .fsrow { grid-template-columns: 46px minmax(0, 1fr); }
+  details.meaning .fsres.inpage .fsrow .t { font-size: 14.5px; }
+  .looking .secs { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+  /* below 980 px one column, in the order a phone needs: the box, the last time you asked, by meaning (one line until
+     pressed, so nothing moves when it fills), the results */
+  @media (max-width: 980px) {
+    .sheet { display: flex; flex-direction: column; align-items: stretch; }
+    .sheet > .maincol, .sheet > .sidecol { display: contents; }
+    #band { order: 0; } #asked { order: 1; } #meaning { order: 2; } #words { order: 3; }
+    details.meaning { padding: 10px 14px; margin: 4px 0 4px; }
+    details.meaning > summary { font-size: 16px; }
+  }
+  @media (max-width: 700px) {
+    main { padding: 14px 16px 80px; }
+    section.findband { padding: 12px 12px 12px; margin-bottom: 14px; }
+    .findband input[type=search] { font-size: 23px; padding: 13px 13px; }
+    .arearow .sum { margin-left: 0; flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img class="mark" src="/static/sun-mark.png" alt="" width="36" height="28">
+  <h1>Search</h1>
+  <span class="sub" id="crumb"></span>
+  <span class="spacer"></span>
+  <nav class="panels" data-page="search"></nav>
+</header>
+<div class="stage">
+  <main id="main">
+    <div class="sheet">
+      <section class="card findband" id="band" role="search">
+        <input type="search" id="q" placeholder="search your brain" aria-label="search your brain" autocomplete="off" enterkeyhint="search" spellcheck="false">
+        <div class="arearow">
+          <label class="lt-pick"><span class="lt-k">in</span><select id="area" aria-label="where to look"><option value="">everywhere</option></select></label>
+          <button type="button" class="only" id="only" hidden></button>
+          <span class="sum" id="sum" aria-live="polite"></span>
+        </div>
+      </section>
+      <div class="maincol">
+        <section class="asked" id="asked" hidden></section>
+        <div id="words"><p class="none">Reading your brain…</p></div>
+      </div>
+      <div class="sidecol">
+        <details class="card meaning" id="meaning">
+          <summary>By meaning <span class="mstate" id="mstate"></span></summary>
+          <div id="meaningBody"></div>
+        </details>
+      </div>
+    </div>
+  </main>
+  <aside class="drawer" id="drawer" hidden></aside>
+</div>
+<script src="/static/viewer-common.js"></script>
+<script src="/static/attach.js"></script>   <!-- the card's attach press, as on every page that draws the card -->
+<script>
+// ---- Search (search.html, 0.128.8, 2026-11-17, brain-viewer T-0491; built from the designer's brief of that morning
+// and the owner's three answers, brain-viewer-holon/design-directions/search-questions-2026-11-17.md) ----
+// Show previous questions first, followed by keyword matches and related results by meaning.
+//   - The search by words is the header box's own (GET /api/search, part_search.py): the same ranking, groups and
+//     narrowing words, so the box and the page never disagree. What it reaches is one list on the server, SEARCH_PARTS;
+//     the groups and the "in" choice are read from it (GET /api/search?hints=1: parts, areas, the projects, the threads),
+//     so a new part of the brain reaches this page with no change here.
+//   - The last time you asked: the Replies page's own read (GET /api/exchanges, a GET that marks nothing as seen), ranked
+//     the way Replies ranks it (every word in his own words first, then the newest), drawn with the task card (BV.card) or
+//     the row for what he wrote on no list (BV.wrote), with Claude's reply inside it.
+//   - Tasks and questions are the task card in its list option, which acts here (search is one of the card's pages);
+//     threads, people, chats and files are the header box's row (BV.search.row) in its page option: plain words, a file
+//     by its title, opened beside the page in the side panel.
+//   - By meaning (GET /api/search/meaning, part_meaning.py) starts by itself a second after he stops typing (his answer),
+//     shows that it is still looking, and never holds up the words. It shows only what the words did not find. A viewer
+//     started before the read existed answers 404 and the page says the read comes with the next restart.
+//   - What is typed and where it looks ride in the address (q, in), so a search can be linked and back returns to it.
+const { esc } = BV;
+const $ = s => document.querySelector(s);
+const plural = (n, w, ws) => `${n} ${n === 1 ? w : (ws || w + "s")}`;
+const WIDE = "(min-width: 981px)";
+const MEANING_AFTER = 1000;       // ms after the last key before searching by meaning (the owner: "once I stop typing")
+const S = { q: "", area: "", only: "", hints: null, ex: null, items: new Map(), owner: BV.owner || "@me", seq: 0, timer: 0, shown: new Set(), paths: new Set() };
+const OPEN = new Set();
+
+// ---- where to look: each area is a set of narrowing words the search already understands ----
+// Read from the search's own list (hints.parts and hints.areas); the two below are this page's own: everywhere, and what
+// you asked Claude, which is the Replies read plus the chats.
+const FIRST_AREAS = [{ key: "", words: "everywhere", add: "" }, { key: "asked", words: "what you asked Claude", add: "chat:", asked: true }];
+const FALLBACK_PARTS = [{ kind: "thread", area: "threads", add: "thread:" }, { kind: "item", area: "tasks and questions", add: "item:" },
+  { kind: "person", area: "people", add: "person:" }, { kind: "doc", area: "files", add: "file:" }];
+const FALLBACK_AREAS = [{ key: "calls", words: "calls", add: "in:transcripts", after: "person" }];
+let AREAS = new Map(FIRST_AREAS.map(a => [a.key, a]));
+let AREA_OF_KIND = { chat: "asked" };
+function buildAreas() {
+  const H = S.hints || {};
+  const parts = Array.isArray(H.parts) && H.parts.length ? H.parts : FALLBACK_PARTS;
+  const places = Array.isArray(H.areas) ? H.areas : FALLBACK_AREAS;
+  const base = FIRST_AREAS.slice();
+  for (const p of parts) {
+    if (p.area) { base.push({ key: p.kind, words: p.area, add: p.add, kind: p.kind }); AREA_OF_KIND[p.kind] = p.kind; }
+    for (const a of places) if (a.after === p.kind) base.push({ key: a.key, words: a.words, add: a.add });
+  }
+  for (const a of places) if (!base.some(b => b.key === a.key)) base.push({ key: a.key, words: a.words, add: a.add });
+  const projects = ((H.values && H.values.in) || []).filter(v => typeof v === "object" && !/^the .+ folder$/.test(v.says || ""))
+    .map(v => ({ key: "p:" + v.value, words: v.says, add: "in:" + v.value }));
+  const threads = ((H.values && H.values.on) || []).filter(v => v && v.value).map(v => ({ key: "t:" + v.value, words: v.says, add: "on:" + v.value }));
+  AREAS = new Map(base.concat(projects, threads).map(a => [a.key, a]));
+  const opt = a => `<option value="${esc(a.key)}"${a.key === S.area ? " selected" : ""}>${esc(a.words)}</option>`;
+  $("#area").innerHTML = base.map(opt).join("")
+    + (projects.length ? `<optgroup label="one project">${projects.map(opt).join("")}</optgroup>` : "")
+    + (threads.length ? `<optgroup label="one thread">${threads.map(opt).join("")}</optgroup>` : "");
+  if (!AREAS.has(S.area)) S.area = "";
+  $("#area").value = S.area;
+}
+const cur = () => AREAS.get(S.area) || AREAS.get("");
+// a place (one project, one thread, the calls) rather than a kind: there, show all under a group keeps the place and asks
+// for that kind only (S.only), so a press never quietly widens the search to the whole brain
+const isPlace = a => !!a && a.key !== "" && !a.kind && !a.asked;
+const onlyAdd = () => { const k = S.only && AREAS.get(S.only); return isPlace(cur()) && k && k.kind ? k.add : ""; };
+function paintOnly() {
+  const b = $("#only"), k = S.only && AREAS.get(S.only), a = cur();
+  b.hidden = !(onlyAdd() && k);
+  if (!b.hidden) { b.textContent = `only ${k.words} ×`; b.title = `show everything in ${a.words} again`; }
+}
+
+// ---- the address keeps the search, so it can be linked and the back press returns to it ----
+function remember() {
+  const u = new URL(location.href);
+  if (S.q) u.searchParams.set("q", S.q); else u.searchParams.delete("q");
+  if (S.area) u.searchParams.set("in", S.area); else u.searchParams.delete("in");
+  if (onlyAdd()) u.searchParams.set("only", S.only); else u.searchParams.delete("only");
+  try { history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+}
+// the searches made, the header box's own list (Searched lately), kept in this browser
+const RECENT = "bv.search.recent";
+function recentRead() { try { const a = JSON.parse(localStorage.getItem(RECENT) || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch (e) { return []; } }
+function recentKeep(q) { q = String(q || "").trim(); if (q.length < 2) return; try { localStorage.setItem(RECENT, JSON.stringify([q, ...recentRead().filter(x => x !== q)].slice(0, 6))); } catch (e) {} }
+
+// ---- time words (from the stamps the server sends, "YYYY-MM-DD HH:MM" or a day alone; never a weekday from memory) ----
+const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/.exec(String(s || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null; };
+const hasTime = s => /\d{2}:\d{2}$/.test(String(s || ""));
+const clockOf = d => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}${d.getHours() < 12 ? "am" : "pm"}`;
+const whenOf = s => { const d = parse(s); return d ? `${d.getMonth() + 1}/${d.getDate()}${hasTime(s) ? " at " + clockOf(d) : ""}` : ""; };
+
+// ---- what you asked: the Replies page's own rows, one per item however often you wrote on it ----
+const XPRESS = { note: "note", answer: "answered", notepad: "notepad", upload: "upload", thread: "reply" };
+const itemKey = e => e.project && e.id ? e.project + "/" + e.id : "";
+const slugOf = href => { const m = /[?&]subject=([^&#]+)/.exec(String(href || "")); return m ? decodeURIComponent(m[1]).replace(/^.*\//, "").replace(/\.md$/, "") : ""; };
+function xKey(e) {
+  if (e.kind === "thread") return "thread/" + (slugOf(e.about && e.about.href) || e.at);
+  if (e.kind === "notepad" && e.about && e.about.file) return "notepad/" + e.about.file;
+  return (e.kind || "note") + "/" + e.at + " " + ((e.about && e.about.title) || "");
+}
+let ASKED = [];
+function buildAsked() {
+  const D = S.ex; if (!D || D.copy) { ASKED = []; return; }
+  const rows = new Map(), more = {};
+  const take = (e, where) => {
+    const ik = itemKey(e), it = ik && S.items.get(ik);
+    const key = it ? "i:" + ik : "x:" + xKey(e);
+    let r = rows.get(key);
+    if (!r) { r = { key, item: it || null, ik, xk: it ? "" : xKey(e), list: [], where: new Set() }; rows.set(key, r); }
+    r.list.push(e); r.where.add(where);
+    if (e.reply && XPRESS[e.kind]) {
+      const k = it ? ik : r.xk, reply = it ? e.reply : String(e.reply).replace(/^\s*[TQ]-\d{4}\s*[·:]\s*/, "");
+      (more[k] = more[k] || []).push({ at: e.at, press: XPRESS[e.kind], yours: e.yours || "", replyAt: e.replyAt, reply });
+    }
+  };
+  for (const e of D.replies || []) take(e, "reply");
+  for (const e of D.waiting || []) take(e, "wait");
+  for (const e of D.unanswered || []) take(e, "old");
+  BV.exchange.add(more);
+  ASKED = [...rows.values()].map(r => {
+    const replied = r.list.filter(e => e.reply);
+    r.when = replied.map(e => e.replyAt || e.at).concat(r.list.map(e => e.at)).sort().pop() || "";
+    r.section = r.where.has("wait") ? "wait" : replied.length ? "reply" : "old";
+    r.askedAt = r.list.map(e => e.at).sort().pop() || "";
+    const it = r.item || {};
+    const mineQ = it.kind === "question" && (it.owner || "") === S.owner;
+    r.his = (r.list.map(e => e.yours || "").join(" \n ") + (mineQ ? " \n " + (it.text || "") : "")).toLowerCase();
+    r.rest = [it.text, it.answer, it.note, ...r.list.map(e => [e.reply, e.about && e.about.title, e.about && e.about.where].join(" "))].join(" \n ").toLowerCase();
+    return r;
+  });
+}
+// the words the box holds, less the narrowing words (thread:, in:...), which narrow the search and are no words of his
+const WORDS = q => String(q || "").toLowerCase().split(/\s+/).filter(w => !/^-?[a-z]+:/.test(w))
+  .map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(w => w.length > 1);
+function findAsked(q) {
+  const ws = WORDS(q); if (!ws.length) return [];
+  const out = [];
+  for (const r of ASKED) {
+    if (!ws.every(w => r.his.includes(w) || r.rest.includes(w))) continue;
+    const n = ws.filter(w => r.his.includes(w)).length;
+    out.push({ r, tier: n === ws.length ? 2 : n ? 1 : 0 });
+  }
+  return out.sort((a, b) => b.tier - a.tier || String(b.r.when).localeCompare(String(a.r.when)));
+}
+const flat = s => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+function askedRow(r, compact) {
+  if (!r.item) {
+    const e = r.list[0], newest = r.list.slice().sort((a, b) => String(b.replyAt || b.at).localeCompare(String(a.replyAt || a.at)))[0] || e;
+    return BV.wrote({ kind: e.kind, key: r.xk, about: e.about, yours: newest.yours || "", sentAt: newest.at },
+      { waiting: r.section !== "reply" || undefined, reply: e.kind === "thread" || undefined });
+  }
+  const it = r.item, opts = { project: r.ik.split("/")[0], reply: true, label: () => it.label };
+  const ans = flat(it.answer);
+  if (it.kind === "question" && it.mark !== "?" && ans && r.list.some(e => e.kind === "answer" && e.reply && flat(e.yours).slice(0, 80) === ans.slice(0, 80))) opts.answerInReplies = true;
+  if (compact) opts.compact = { open: OPEN.has(r.ik) };
+  return BV.card(it, opts);
+}
+
+// ---- drawing a result by its words: the task card for an item, the header box's own row for the rest ----
+const row = r => BV.search.row(r, { page: true });
+function itemHTML(r) {
+  const key = r.project + "/" + r.id, it = S.items.get(key);
+  if (!it) return `<li class="fallback"><div class="fsres inpage">${row(r)}</div></li>`;
+  return BV.card(it, { project: r.project, label: () => it.label, compact: { open: OPEN.has(key) } });
+}
+function groupHTML(g) {
+  const area = AREA_OF_KIND[g.kind];
+  const head = `<div class="ghead"><h3 class="glabel">${esc(g.label)}</h3><span class="n">${g.total}</span>`
+    + (g.more && area ? `<button type="button" class="linkish" data-area="${esc(area)}">show all ${g.total}</button>` : "") + `</div>`;
+  if (g.kind === "item") return head + `<ol class="tcs">${g.rows.map(itemHTML).join("")}</ol>`;
+  return head + `<div class="fsres inpage">${g.rows.map(row).join("")}</div>`;
+}
+// an item drawn as the last time you asked is not drawn again among the tasks and questions
+function tidy(groups) {
+  return groups.map(g => {
+    if (g.kind !== "item") return g;
+    const rows = g.rows.filter(r => !S.shown.has(r.project + "/" + r.id));
+    return Object.assign({}, g, { rows, total: g.total - (g.rows.length - rows.length) });
+  }).filter(g => g.rows.length);
+}
+
+// ---- the page ----
+function paintEmpty() {
+  $("#asked").hidden = true; $("#asked").innerHTML = "";
+  $("#sum").textContent = "";
+  const recent = recentRead(), H = S.hints || {};
+  let html = "";
+  if (recent.length) html += `<div class="ghead"><h3 class="glabel">Searched lately</h3></div><div class="chips">${recent.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
+  if ((H.recent || []).length) html += `<div class="ghead"><h3 class="glabel">Threads worked on lately</h3></div><div class="fsres inpage">${H.recent.map(r => row(Object.assign({ kind: "thread" }, r))).join("")}</div>`;
+  $("#words").innerHTML = html || `<p class="none">Type what you are looking for. Every word you type is looked for, in your threads, tasks, questions, people, calls and files.</p>`;
+}
+function paintAsked(q, area) {
+  const box = $("#asked");
+  if (!(area.key === "" || area.asked)) { box.hidden = true; box.innerHTML = ""; return 0; }
+  if (S.ex && S.ex.copy) {
+    box.hidden = !area.asked;
+    box.innerHTML = area.asked ? `<p class="none">What you asked stays in the brain it was asked in.</p>` : "";
+    return 0;
+  }
+  const hits = findAsked(q);
+  if (!hits.length) {
+    box.hidden = !area.asked;
+    box.innerHTML = area.asked ? `<p class="none">Nothing you asked Claude, and no answer Claude gave you, has all of those words.</p>` : "";
+    return 0;
+  }
+  const top = hits[0], rest = hits.slice(1, area.asked ? 30 : 12);
+  // named for what he did: asked Claude, answered Claude's question, or wrote a note; when his words hold none of what
+  // he typed, it is Claude's answer that mentions it
+  const mine = top.r.list.slice().sort((a, b) => String(b.at).localeCompare(String(a.at)))[0] || {};
+  const did = mine.kind === "ask" || mine.kind === "question" ? "asked" : mine.kind === "answer" ? "answered this" : "wrote about this";
+  const head = top.tier === 0 ? "An answer Claude gave you that mentions it" : `The last time you ${did}`;
+  const when = whenOf(top.r.askedAt || top.r.when);
+  let html = `<div class="ahead"><span class="kicker">${head}</span>${when ? `<span class="when">${esc(when)}</span>` : ""}</div><ol class="tcs">${askedRow(top.r, false)}</ol>`;
+  if (rest.length) {
+    const list = `<ol class="tcs">${rest.map(h => askedRow(h.r, true)).join("")}</ol>`;
+    html += area.asked ? `<div class="ghead"><h3 class="glabel">Other times</h3><span class="n">${rest.length}</span></div>${list}`
+      : `<details class="lt-fold" id="askedMore"><summary>${plural(rest.length, "other time", "other times")} you asked or Claude answered with these words</summary>${list}</details>`;
+  }
+  box.innerHTML = html; box.hidden = false;
+  for (const h of [top].concat(rest)) if (h.r.ik) S.shown.add(h.r.ik);
+  return hits.length;
+}
+function sumLine(j, nAsked) {
+  const parts = [];
+  if (j && typeof j.total === "number") parts.push(`${j.total} found`);
+  if (nAsked) parts.push(`${nAsked} in what you asked`);
+  $("#sum").textContent = parts.join(" · ");
+}
+async function run() {
+  const q = $("#q").value.trim(), area = cur(), only = onlyAdd();
+  if (!only) S.only = "";
+  S.q = q; remember(); paintOnly();
+  const seq = ++S.seq;
+  S.shown = new Set();
+  meaningSoon(false);
+  if (!q) { S.paths = new Set(); return paintEmpty(); }
+  const nAsked = paintAsked(q, area);
+  // 0.128.9 (the first look: a one-letter search left the page blank): say what it needs
+  if (q.replace(/\s+/g, "").length < 2) { $("#words").innerHTML = `<p class="none">Type at least two letters.</p>`; sumLine(null, nAsked); return; }
+  if (!$("#words").querySelector(".ghead, li.tc")) $("#words").innerHTML = `<p class="none">Looking…</p>`;
+  let j;
+  try {
+    const r = await fetch("/api/search?q=" + encodeURIComponent([q, area.add || "", only].join(" ").trim()), { cache: "no-store" });
+    j = await r.json();
+    if (!r.ok && !j.error) j.error = "the server answered " + r.status;
+  } catch (e) { j = { error: "The search could not be read: " + (e.message || e) }; }
+  if (seq !== S.seq) return;
+  const groups = tidy((j && j.groups) || []);
+  S.paths = new Set(groups.flatMap(g => g.rows.map(r => r.path).filter(Boolean)));
+  if (j && j.error && !groups.length) $("#words").innerHTML = `<p class="none">${esc(/two characters/.test(j.error) ? "Type at least two letters." : /could not be read/.test(j.error) ? j.error : "The search could not be read: " + j.error)}</p>`;
+  else if (!groups.length) $("#words").innerHTML = area.asked ? "" : `<p class="none">Nothing has every one of those words${area.key ? " in " + esc(area.words) : ""}. Fewer words find more.</p>`;
+  else $("#words").innerHTML = groups.map(groupHTML).join("");
+  sumLine(area.asked ? null : j, nAsked);
+  paintMeaning();
+  after();
+}
+function after() {
+  if (BV.ledger && BV.ledger.repaint) BV.ledger.repaint($("#main"));
+  settleSoon();
+}
+// a code no read list answers to reads as words, here and in the replies blocks that fill in after the paint
+let settleTimer = 0;
+const settleSoon = () => { clearTimeout(settleTimer); settleTimer = setTimeout(() => { if (BV.ledger && BV.ledger.settle) BV.ledger.settle($("#main")); }, 120); };
+new MutationObserver(settleSoon).observe($("#words"), { childList: true, subtree: true });
+
+// ---- by meaning: starts a second after the last key, never holds up the words, shows only what the words missed ----
+const M = { seq: 0, timer: 0, tick: 0, state: "idle", j: null, t0: 0, missing: false };
+const meaningApplies = area => !(area.asked || area.kind === "item");
+function meaningSoon(now) {
+  clearTimeout(M.timer); clearInterval(M.tick);
+  const q = S.q, area = Object.assign({}, cur()), only = onlyAdd();
+  if (only) { area.add = [area.add, only].join(" "); if (S.only === "item") area.kind = "item"; }
+  $("#meaning").hidden = !meaningApplies(area);
+  $(".sheet").classList.toggle("onecol", !meaningApplies(area));
+  if (!q || !WORDS(q).length || !meaningApplies(area)) { M.seq++; M.state = "idle"; M.j = null; return paintMeaning(); }
+  if (M.missing) { M.state = "missing"; return paintMeaning(); }
+  M.seq++; M.state = "waiting"; M.j = null; paintMeaning();
+  M.timer = setTimeout(() => meaningRun(q, area), now ? 0 : MEANING_AFTER);
+}
+async function meaningRun(q, area) {
+  const seq = ++M.seq;
+  M.state = "looking"; M.t0 = Date.now(); paintMeaning();
+  M.tick = setInterval(() => { if (M.state === "looking") paintMeaningSecs(); }, 1000);
+  recentKeep(q);
+  let j;
+  try {
+    const r = await fetch("/api/search/meaning?q=" + encodeURIComponent(q) + "&in=" + encodeURIComponent(area.add || ""), { cache: "no-store" });
+    if (r.status === 404) { if (seq === M.seq) { clearInterval(M.tick); M.missing = true; M.state = "missing"; paintMeaning(); } return; }
+    j = await r.json();
+  } catch (e) { j = { state: "error", why: e.message || String(e) }; }
+  if (seq !== M.seq || (j && j.state === "stale")) return;
+  clearInterval(M.tick);
+  M.j = j; M.state = (j && j.state) || "error"; paintMeaning();
+}
+function paintMeaningSecs() {
+  const s = $("#meaningBody .secs"); if (s) s.textContent = Math.round((Date.now() - M.t0) / 1000) + " s";
+  const slow = $("#meaningBody .slow"); if (slow && Date.now() - M.t0 > 5000) slow.hidden = false;
+}
+// what meaning found, less what the words already found, one row per title
+function meaningRows() {
+  const out = [], by = new Map();
+  for (const r of (M.j && M.j.rows) || []) {
+    if (S.paths.has(r.path)) continue;
+    const t = String(r.title || r.path).toLowerCase();
+    if (by.has(t)) { by.get(t).alike = (by.get(t).alike || 0) + 1; continue; }
+    const x = Object.assign({}, r); by.set(t, x); out.push(x);
+  }
+  return out.slice(0, 10);
+}
+function paintMeaning() {
+  const st = $("#mstate"), body = $("#meaningBody");
+  st.classList.remove("got");
+  if (M.state === "idle") {
+    st.textContent = "";
+    body.innerHTML = `<p>What your words would miss: a file that says the same thing in other words. It looks a second after you stop typing.</p>`;
+  } else if (M.state === "waiting") {
+    st.textContent = "";
+    body.innerHTML = `<p class="off">It looks once you stop typing.</p>`;
+  } else if (M.state === "looking") {
+    st.textContent = "looking…";
+    body.innerHTML = `<p class="looking">looking by meaning… <span class="secs">0 s</span></p>`
+      + `<p class="off slow" hidden>The first search by meaning after a quiet while takes longer: it is waking up.</p>`;
+  } else if (M.state === "ready" && M.j && M.j.floor) {
+    // 0.128.9: none of the words is written anywhere in the brain, so nothing found by meaning is about them
+    st.textContent = "nothing";
+    body.innerHTML = `<p class="off">Nothing by meaning: none of these words is written anywhere in your brain.</p>`;
+  } else if (M.state === "ready") {
+    const rows = meaningRows();
+    st.textContent = rows.length ? `${rows.length} more your words missed` : "nothing more";
+    if (rows.length) st.classList.add("got");
+    body.innerHTML = rows.length ? `<div class="fsres inpage">${rows.map(row).join("")}</div>`
+      : `<p class="off">Nothing more by meaning: what it found, your words found too.</p>`;
+  } else if (M.state === "missing") {
+    st.textContent = "after the next restart";
+    body.innerHTML = `<p class="off">Searching by meaning starts after the viewer's next restart.</p>`;
+  } else if (M.state === "off" || M.state === "skipped") {
+    st.textContent = M.state === "off" ? "not set up here" : "";
+    body.innerHTML = `<p class="off">${esc((M.j && M.j.why) || "Searching by meaning is not set up on this computer.")}</p>`;
+  } else {
+    st.textContent = "could not answer";
+    body.innerHTML = `<p class="off">By meaning could not answer: ${esc((M.j && M.j.why) || "no reason given")}</p>`;
+  }
+}
+
+// ---- reading: the search's areas, what you asked, the lists the cards draw ----
+async function read(fresh) {
+  const get = u => fetch(u, { cache: "no-store" }).then(async r => { const j = await r.json(); if (!r.ok || j.error) throw new Error(j.error || "answered " + r.status); return j; });
+  const [h, x, p] = await Promise.allSettled([S.hints ? Promise.resolve(S.hints) : get("/api/search?hints=1"), get("/api/exchanges"),
+                                              fresh ? BV.day.load() : BV.ledger.prime()]);
+  S.hints = h.status === "fulfilled" ? h.value : null;
+  S.ex = x.status === "fulfilled" ? x.value : null;
+  if (S.hints && S.hints.owner) S.owner = S.hints.owner;
+  S.items = new Map();
+  const P = p.status === "fulfilled" ? p.value : null;
+  for (const pj of (P && P.projects) || []) {
+    if (!pj.exists) continue;
+    for (const g of pj.groups || []) for (const i of g.items || []) S.items.set(pj.id + "/" + i.id, Object.assign({}, i, { project: pj.id, label: pj.short || pj.name || pj.id }));
+  }
+  buildAsked();
+}
+async function load() {
+  const params = new URLSearchParams(location.search);
+  S.q = params.get("q") || ""; S.area = params.get("in") || ""; S.only = params.get("only") || "";
+  $("#q").value = S.q;
+  if (matchMedia(WIDE).matches) $("#meaning").open = true;
+  paintMeaning();
+  await read(false);
+  buildAreas();
+  run();
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) $("#q").focus({ preventScroll: true });
+}
+// after a press on a card: read the lists and the replies again, keep the place on the page
+async function reload() {
+  const m = $("#main"), top = m ? m.scrollTop : 0;
+  try { await read(true); } catch (e) { return; }
+  const keep = M.state, j = M.j;
+  await run();
+  if (j && keep === "ready") { clearTimeout(M.timer); M.seq++; M.j = j; M.state = keep; paintMeaning(); }   // the same words: meaning is not asked again
+  if (m) m.scrollTop = top;
+}
+
+// ---- presses ----
+$("#q").addEventListener("input", () => { clearTimeout(S.timer); S.timer = setTimeout(run, 200); });
+$("#q").addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#q").value) { e.preventDefault(); e.stopPropagation(); $("#q").value = ""; run(); }
+  if (e.key === "Enter") { e.preventDefault(); clearTimeout(S.timer); run().then(() => meaningSoon(true)); recentKeep($("#q").value); }
+});
+$("#area").addEventListener("change", e => { S.area = e.target.value; S.only = ""; run(); });
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-area]");
+  if (a) { e.preventDefault(); if (isPlace(cur())) S.only = a.dataset.area; else { S.area = a.dataset.area; $("#area").value = S.area; } run(); $("#main").scrollTop = 0; return; }
+  if (e.target.closest("#only")) { e.preventDefault(); S.only = ""; run(); return; }
+  const c = e.target.closest(".chips [data-q]");
+  if (c) { e.preventDefault(); $("#q").value = c.dataset.q; clearTimeout(S.timer); run().then(() => meaningSoon(true)); return; }
+  const f = e.target.closest(".fsrow[data-open]");
+  if (f && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); recentKeep(S.q); BV.drawer.open(f.dataset.open); return; }
+  if (e.target.closest(".fsrow")) recentKeep(S.q);
+});
+document.addEventListener("keydown", e => {
+  if (BV.typing(e)) return;
+  if (e.key === "Escape") { $("#drawer").hidden = true; return; }
+  // "/" or Ctrl+K puts the cursor in the page's box, as it does in the header box on every other page
+  if (e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); $("#q").focus(); $("#q").select(); }
+});
+// the card's presses are the card's own (reply, done, hold, answer, open it again), then the page reads itself back; a
+// compact card's words open its second layer
+BV.card.wire($("#main"), { opened: (k, open) => { if (open) OPEN.add(k); else OPEN.delete(k); }, status: m => { if (m) $("#sum").textContent = m; },
+                           after: async () => { await reload(); } });
+BV.undo.onChange(async () => { await reload(); });
+load();
+</script>
+</body>
+</html>

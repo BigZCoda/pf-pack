@@ -1,0 +1,3645 @@
+{
+ "_schema": "brain-anatomy/2",
+ "_about": "The Anatomy the viewer reads (viewer 0.110.0, 2026-11-10). types: each type of thing a brain holds, its facets and what each means, what it fits into, its contract. pages: each viewer page by its address, its pieces as a tree (sel finds the piece on the live page, idx picks one of several), each piece's parts, and the type a piece is an instance of. corners: the pieces every page carries. The '?' press on a page draws these on the page itself (anatomy.js). Written for every brain the kit makes; a brain's own additions are a later round. Changed by hand or by a session, never by the page. fill (2026-11-18, viewer 0.129.0): on a piece, how it gets filled: by (who or what writes it), when, from (what it reads), after (what happens to it after), how (the instruction files, each a path, the heading it starts at, and its words), drawn in the key as How it is filled with each instruction one press to the side panel. Version 2 (2026-11-25, viewer 0.134.0, the owner's library ask of 11/24): each kind names `source`, the readmes its format is written in (each a path, the heading it starts at, its words), which the Anatomy is built from and held to; `template`, how an agent makes one (`how`, a command or a file, and `words`); `registry`, where its facets are declared: its readme's table behind `<!-- anatomy: facets of <kind> -->` (`readme-table`), or people/facets.json for the person card (`people-facets`); `machine`, code that must give the same facets (the ledger tool's item); `yaml`, a readme's yaml example whose keys must be in the table; `folders`, where its files live; `sections`, the person card's sections, checked by skills/anatomy/anatomy.py; and the slots in `_slots`, left empty for a later round. The catalogue page /anatomy draws all of it; skills/anatomy/anatomy-skill.md is how an agent writes or changes an entry.",
+ "types": {
+  "task": {
+   "name": "Task",
+   "means": "One thing to do, owned by one person: one line on a project's list with an open box.",
+   "fits": "A project's list, under a heading. It shows on Today, on every thread it gathers on, and in the work in progress it answers to.",
+   "contract": "One line: a box, the id, the day, the owner, the words, then each facet after a dot.",
+   "source": [
+    {
+     "path": "skills/brain-tasks/readme.md",
+     "at": "The kinds, and what a tag means",
+     "words": "the two kinds, their facets and tags"
+    },
+    {
+     "path": "skills/brain-tasks/readme.md",
+     "at": "How agents use it",
+     "words": "the rules for filing and changing one"
+    }
+   ],
+   "template": {
+    "how": "python skills/brain-tasks/tasks.py add --project <project> --owner <@who> --text \"<the ask first>\" [--for decide|review|send|talk|do, for the owner]",
+    "words": "files the item on its project's list with its first words; one for you says what it asks of you (a decision, something to read and answer, words to send, a talk with one person, or something to do); each part after that is added one at a time"
+   },
+   "registry": {
+    "kind": "readme-table",
+    "path": "skills/brain-tasks/readme.md"
+   },
+   "machine": [
+    {
+     "kind": "tasks-item",
+     "path": "skills/brain-tasks/tasks.py"
+    }
+   ],
+   "facets": [
+    {
+     "name": "id",
+     "label": "Number",
+     "means": "its number on its list: T for a task"
+    },
+    {
+     "name": "created",
+     "label": "Filed",
+     "means": "the day it was filed"
+    },
+    {
+     "name": "owner",
+     "label": "Owner",
+     "means": "who does it"
+    },
+    {
+     "name": "state",
+     "label": "State",
+     "means": "open, done, blocked, on hold"
+    },
+    {
+     "name": "text",
+     "label": "Words",
+     "means": "the words of it, the ask first"
+    },
+    {
+     "name": "category",
+     "label": "Category",
+     "means": "what a task for the owner asks of him: decide, review, send, talk or do"
+    },
+    {
+     "name": "due",
+     "label": "Due",
+     "means": "the day it is owed by"
+    },
+    {
+     "name": "until",
+     "label": "Back on",
+     "means": "the day a hold ends and it comes back"
+    },
+    {
+     "name": "note",
+     "label": "Note",
+     "means": "one line to keep in mind; a reply lands here"
+    },
+    {
+     "name": "people",
+     "label": "People",
+     "means": "the people it is about, by their card"
+    },
+    {
+     "name": "links",
+     "label": "Files",
+     "means": "the files it lives in or points at"
+    },
+    {
+     "name": "steps",
+     "label": "Steps",
+     "means": "what finishes it, each with its own tick"
+    },
+    {
+     "name": "tags",
+     "label": "Tags",
+     "means": "labels the viewer acts on: checklist, survey, pick"
+    },
+    {
+     "name": "blocked",
+     "label": "Waits on",
+     "means": "the question or reason it waits on"
+    },
+    {
+     "name": "unblocked",
+     "label": "Unblocked",
+     "means": "when what it waited on was answered"
+    },
+    {
+     "name": "done",
+     "label": "Done",
+     "means": "when it was closed, and what it made"
+    },
+    {
+     "name": "source",
+     "label": "Found by",
+     "means": "who found it"
+    },
+    {
+     "name": "key",
+     "label": "Finder's key",
+     "means": "the finder's own id, so a repeat lands on the same item"
+    },
+    {
+     "name": "repeats",
+     "label": "Repeats",
+     "means": "how many times the same finding came back"
+    },
+    {
+     "name": "call",
+     "label": "Raised on the call of",
+     "means": "the person whose next call raises it"
+    },
+    {
+     "name": "milestone",
+     "label": "Under",
+     "means": "the heading it sits under on its list"
+    },
+    {
+     "name": "app",
+     "label": "In the app",
+     "means": "the PF App task it is mirrored to"
+    }
+   ],
+   "layout": {
+    "schema": "brain-item-layout/1",
+    "about": "The task card's default layout (BV.card in viewer-common.js, the one card every page draws): its blocks in the order the card draws them inside its body. `keep` marks a block that cannot be turned off. The one-line card on Today (minimal) is not drawn from a layout. A person's own layout is viewer/layouts/kinds/<member>/task.json, edited on /anatomy under Arrange a card; the server writes it into every page's head (window.BV_LAYOUTS).",
+    "blocks": [
+     {
+      "block": "text",
+      "name": "The words",
+      "keep": true
+     },
+     {
+      "block": "kind",
+      "name": "What kind of item it is (a survey, a pick, a test)"
+     },
+     {
+      "block": "why",
+      "name": "Why it is up here"
+     },
+     {
+      "block": "relations",
+      "name": "What it frees and what it waits on"
+     },
+     {
+      "block": "steps",
+      "name": "Its steps"
+     },
+     {
+      "block": "line",
+      "name": "The line of facts: its list, who it is for, the day, its tags, workspace"
+     },
+     {
+      "block": "files",
+      "name": "Its files"
+     },
+     {
+      "block": "pictures",
+      "name": "Its pictures"
+     },
+     {
+      "block": "facets",
+      "name": "The workspace's line of facets: asked by, written, due, holds up, blocked by"
+     },
+     {
+      "block": "answer",
+      "name": "The answer"
+     },
+     {
+      "block": "note",
+      "name": "The note"
+     },
+     {
+      "block": "exchange",
+      "name": "The replies"
+     },
+     {
+      "block": "presses",
+      "name": "The presses",
+      "keep": true
+     },
+     {
+      "block": "where",
+      "name": "Where it is pressed, on a card you can only read"
+     },
+     {
+      "block": "source",
+      "name": "Where it came from"
+     }
+    ]
+   }
+  },
+  "question": {
+   "name": "Question",
+   "means": "A decision put to someone, with presses for its choices: one line on a project's list, its box a question mark.",
+   "fits": "A project's list. A task it holds up names it as what it is blocked by.",
+   "contract": "One line: a question-mark box, the id, the day, who asks, who is asked, the words, then its facets.",
+   "source": [
+    {
+     "path": "skills/brain-tasks/readme.md",
+     "at": "The kinds, and what a tag means",
+     "words": "the two kinds, their facets and tags"
+    },
+    {
+     "path": "skills/brain-tasks/readme.md",
+     "at": "How agents use it",
+     "words": "the pose gate: a question you can answer as written"
+    }
+   ],
+   "template": {
+    "how": "python skills/brain-tasks/tasks.py ask --project <project> --to <@who> --text \"<the question>\" [--options \"a | b\"] [--for decide|review, to the owner]",
+    "words": "files the question; one to you says what it asks of you (a decision, or something to read and answer), and the pose gate refuses one you cannot answer as written"
+   },
+   "registry": {
+    "kind": "readme-table",
+    "path": "skills/brain-tasks/readme.md"
+   },
+   "machine": [
+    {
+     "kind": "tasks-item",
+     "path": "skills/brain-tasks/tasks.py"
+    }
+   ],
+   "facets": [
+    {
+     "name": "id",
+     "label": "Number",
+     "means": "its number on its list: Q for a question"
+    },
+    {
+     "name": "created",
+     "label": "Asked",
+     "means": "the day it was asked"
+    },
+    {
+     "name": "owner",
+     "label": "Asked by",
+     "means": "who asked it"
+    },
+    {
+     "name": "to",
+     "label": "Asked of",
+     "means": "who it is put to"
+    },
+    {
+     "name": "text",
+     "label": "Words",
+     "means": "the ask first, readable cold"
+    },
+    {
+     "name": "category",
+     "label": "Category",
+     "means": "what a question to the owner asks of him: decide or review"
+    },
+    {
+     "name": "options",
+     "label": "Choices",
+     "means": "the presses it offers"
+    },
+    {
+     "name": "answer",
+     "label": "Answer",
+     "means": "the words that answered it"
+    },
+    {
+     "name": "answered",
+     "label": "Answered",
+     "means": "when, and by whom"
+    },
+    {
+     "name": "due",
+     "label": "Wanted by",
+     "means": "the day it is wanted by"
+    },
+    {
+     "name": "people",
+     "label": "People",
+     "means": "the people it is about"
+    },
+    {
+     "name": "links",
+     "label": "Files",
+     "means": "the files it is about"
+    },
+    {
+     "name": "note",
+     "label": "Note",
+     "means": "one line to keep in mind"
+    },
+    {
+     "name": "source",
+     "label": "Filed by",
+     "means": "who filed it"
+    },
+    {
+     "name": "tags",
+     "label": "Tags",
+     "means": "labels the viewer acts on"
+    },
+    {
+     "name": "milestone",
+     "label": "Under",
+     "means": "the heading it sits under"
+    }
+   ],
+   "layout": {
+    "schema": "brain-item-layout/1",
+    "about": "The question card's default layout: the same card and the same blocks as the task's, in its own order. A person's own layout is viewer/layouts/kinds/<member>/question.json, edited on /anatomy under Arrange a card.",
+    "blocks": [
+     {
+      "block": "text",
+      "name": "The words",
+      "keep": true
+     },
+     {
+      "block": "kind",
+      "name": "What kind of item it is (a survey, a pick, a test)"
+     },
+     {
+      "block": "why",
+      "name": "Why it is up here"
+     },
+     {
+      "block": "relations",
+      "name": "What it frees and what it waits on"
+     },
+     {
+      "block": "steps",
+      "name": "Its steps"
+     },
+     {
+      "block": "line",
+      "name": "The line of facts: its list, who it is for, the day, its tags, workspace"
+     },
+     {
+      "block": "files",
+      "name": "Its files"
+     },
+     {
+      "block": "pictures",
+      "name": "Its pictures"
+     },
+     {
+      "block": "facets",
+      "name": "The workspace's line of facets: asked by, written, due, holds up, blocked by"
+     },
+     {
+      "block": "answer",
+      "name": "The answer"
+     },
+     {
+      "block": "note",
+      "name": "The note"
+     },
+     {
+      "block": "exchange",
+      "name": "The replies"
+     },
+     {
+      "block": "presses",
+      "name": "The presses",
+      "keep": true
+     },
+     {
+      "block": "where",
+      "name": "Where it is pressed, on a card you can only read"
+     },
+     {
+      "block": "source",
+      "name": "Where it came from"
+     }
+    ]
+   }
+  },
+  "thread": {
+   "name": "Thread",
+   "means": "A workspace: one subject, every item about it gathered, its state, decisions and what is needed to finish it.",
+   "fits": "A project, by its project facet; a thread can sit inside another thread.",
+   "contract": "A file in its project's subjects folder: a header of facets, then Where it stands, Decisions, Learned and Sources.",
+   "source": [
+    {
+     "path": "skills/call-prep/call-prep-format.md",
+     "at": "The subject file",
+     "words": "the subject file's facets and sections"
+    }
+   ],
+   "template": {
+    "how": "projects/<project>/subjects/<slug>.md, written in the subject file's format",
+    "words": "the intake's subject pass opens one when a call raises a matter that has none"
+   },
+   "registry": {
+    "kind": "readme-table",
+    "path": "skills/call-prep/call-prep-format.md"
+   },
+   "yaml": [
+    {
+     "path": "skills/call-prep/call-prep-format.md",
+     "at": "The subject file"
+    }
+   ],
+   "folders": [
+    "projects/*/subjects"
+   ],
+   "facets": [
+    {
+     "name": "subject",
+     "label": "Name",
+     "means": "the thread's name"
+    },
+    {
+     "name": "slug",
+     "label": "Short name",
+     "means": "its short name in links"
+    },
+    {
+     "name": "project",
+     "label": "Project",
+     "means": "the project it belongs to"
+    },
+    {
+     "name": "status",
+     "label": "State",
+     "means": "live, done or parked"
+    },
+    {
+     "name": "opened",
+     "label": "Opened",
+     "means": "the day it started"
+    },
+    {
+     "name": "updated",
+     "label": "Updated",
+     "means": "the day the file was last changed by a pass"
+    },
+    {
+     "name": "now",
+     "label": "Now",
+     "means": "what is being worked on, and what comes next"
+    },
+    {
+     "name": "connects",
+     "label": "Connects",
+     "means": "how it relates to other threads"
+    },
+    {
+     "name": "progress",
+     "label": "Work in progress",
+     "means": "the work in progress it is drawn with"
+    },
+    {
+     "name": "depends",
+     "label": "Depends on",
+     "means": "what it reads to stay right"
+    },
+    {
+     "name": "people",
+     "label": "People",
+     "means": "whose items it gathers"
+    },
+    {
+     "name": "match",
+     "label": "Match words",
+     "means": "words that pull matching items in"
+    },
+    {
+     "name": "canonical",
+     "label": "Current truth in",
+     "means": "the files that hold its current truth"
+    },
+    {
+     "name": "threads",
+     "label": "Call groups",
+     "means": "the call groups whose preps carry this subject"
+    },
+    {
+     "name": "parent",
+     "label": "Inside",
+     "means": "the thread it is a piece of"
+    },
+    {
+     "name": "gather",
+     "label": "Gathers",
+     "means": "whether it takes only its own items"
+    }
+   ],
+   "layout": {
+    "schema": "brain-item-layout/1",
+    "about": "The thread page's default layout, in its thread mode: the main column's blocks and the side column's (`side: true`), each column in this order; a block can be moved to the other column. The thread's head and a focused item are not in the layout. A fold opened or closed by hand on one thread stays as it was left; `open` is how it starts. A person's own layout is viewer/layouts/kinds/<member>/thread.json, edited on /anatomy under Arrange a card.",
+    "blocks": [
+     {
+      "block": "purpose",
+      "name": "What it is for",
+      "side": false
+     },
+     {
+      "block": "questions",
+      "name": "Questions",
+      "side": false
+     },
+     {
+      "block": "now",
+      "name": "In progress",
+      "side": false
+     },
+     {
+      "block": "needs",
+      "name": "What needs you",
+      "side": false
+     },
+     {
+      "block": "stands",
+      "name": "Where it stands",
+      "side": false,
+      "open": false
+     },
+     {
+      "block": "reply",
+      "name": "Reply about this thread",
+      "side": false
+     },
+     {
+      "block": "pieces",
+      "name": "Pieces of this",
+      "side": false
+     },
+     {
+      "block": "built",
+      "name": "Built here, and Documents",
+      "side": false
+     },
+     {
+      "block": "map",
+      "name": "How it connects",
+      "side": false
+     },
+     {
+      "block": "nextcall",
+      "name": "Next call",
+      "side": true
+     },
+     {
+      "block": "progress",
+      "name": "Progress",
+      "side": true,
+      "open": false
+     },
+     {
+      "block": "checklist",
+      "name": "Tasks needed for completion",
+      "side": true
+     },
+     {
+      "block": "people",
+      "name": "People",
+      "side": true
+     }
+    ]
+   }
+  },
+  "project": {
+   "name": "Project",
+   "means": "A holon: one row on the project registry, its folder, its list, and everything filed under it.",
+   "fits": "The brain; a project can sit inside another project.",
+   "contract": "A row in the brain's list of projects, and a folder of its own.",
+   "source": [
+    {
+     "path": "skills/holon-registry/readme.md",
+     "at": "A project's facets",
+     "words": "the registry a project is a row of"
+    },
+    {
+     "path": "skills/mentee-project/mentee-project-skill.md",
+     "at": "Step 0: start the project, and ask what it is for",
+     "words": "starting one and its purpose"
+    }
+   ],
+   "template": {
+    "how": "python skills/mentee-project/project.py start --name \"<name>\" [--purpose \"<what it is for>\"]",
+    "words": "the folder, the list and the registry row, then the purpose asked"
+   },
+   "registry": {
+    "kind": "readme-table",
+    "path": "skills/holon-registry/readme.md"
+   },
+   "facets": [
+    {
+     "name": "id",
+     "label": "Id",
+     "means": "its short name everywhere"
+    },
+    {
+     "name": "name",
+     "label": "Name",
+     "means": "what the Projects page calls it"
+    },
+    {
+     "name": "type",
+     "label": "Kind of holon",
+     "means": "which kind of holon it is"
+    },
+    {
+     "name": "path",
+     "label": "Folder",
+     "means": "the folder it lives in"
+    },
+    {
+     "name": "description",
+     "label": "Description",
+     "means": "one line on what it holds"
+    },
+    {
+     "name": "purpose",
+     "label": "Purpose",
+     "means": "what it is for, in the words of the person running it; asked for the moment it is started, and shown at the top of the project and of its threads"
+    },
+    {
+     "name": "tasks",
+     "label": "List",
+     "means": "its list of tasks and questions"
+    },
+    {
+     "name": "sharing",
+     "label": "Sharing",
+     "means": "who it is shared with"
+    },
+    {
+     "name": "children",
+     "label": "Projects inside",
+     "means": "the projects inside it"
+    },
+    {
+     "name": "parent",
+     "label": "Inside",
+     "means": "the project it sits inside"
+    },
+    {
+     "name": "stamped",
+     "label": "Stamped",
+     "means": "whether its folder carries its own stamp"
+    }
+   ]
+  },
+  "prep": {
+   "name": "Call prep",
+   "means": "The preparation for one call: what to settle first, who the people are, what to tell them, the questions to ask each one, and what to hold while they talk. Written for one call and kept afterwards as its record, with the answers written under its questions.",
+   "fits": "One file per call in the call preps folder, named for the person or the group and the day. The call page, the person's card and the thread all open it; after the call it is marked held and points at the call's transcript.",
+   "contract": "A head block of facets, then the sections in a fixed order: The brief (every prep), Decide before, To show (when there is something to put on screen), Stokes (an introduction call), the refresher (a client PF already works with), the run-sheet (a working call), Updates to share, Questions, Points per person, Your notes, Since last time, Context. While a session follows the call, its live box is a file of its own in context/live-calls/.",
+   "source": [
+    {
+     "path": "skills/call-prep/call-prep-format.md",
+     "at": "The prep (v3)",
+     "words": "the prep's facets and its sections in order"
+    }
+   ],
+   "template": {
+    "how": "python skills/call-prep/auto_prep.py, then /call-prep <key>",
+    "words": "the skeleton from the calendar and the cards, then the judgment sections"
+   },
+   "registry": {
+    "kind": "readme-table",
+    "path": "skills/call-prep/call-prep-format.md"
+   },
+   "yaml": [
+    {
+     "path": "skills/call-prep/call-prep-format.md",
+     "at": "The prep (v3)"
+    }
+   ],
+   "folders": [
+    "deliverables/call-prep"
+   ],
+   "facets": [
+    {
+     "name": "person",
+     "label": "Person",
+     "means": "the one person's card the prep is for"
+    },
+    {
+     "name": "group",
+     "label": "Group",
+     "means": "the group that meets, when the prep is for a group"
+    },
+    {
+     "name": "participants",
+     "label": "On the call",
+     "means": "everyone on the call who has a card"
+    },
+    {
+     "name": "call",
+     "label": "Call day",
+     "means": "the day of the call"
+    },
+    {
+     "name": "purpose",
+     "label": "Purpose",
+     "means": "what the call is, in a line, from the invite"
+    },
+    {
+     "name": "format",
+     "label": "Format",
+     "means": "the prep format's version, v3"
+    },
+    {
+     "name": "subjects",
+     "label": "Subjects",
+     "means": "the subject files its questions come from"
+    },
+    {
+     "name": "generated",
+     "label": "Written",
+     "means": "when it was last written"
+    },
+    {
+     "name": "sources",
+     "label": "Sources",
+     "means": "every file and record it was written from"
+    },
+    {
+     "name": "status",
+     "label": "State",
+     "means": "draft before the call, held after it"
+    },
+    {
+     "name": "held",
+     "label": "Held on",
+     "means": "the day it was held"
+    },
+    {
+     "name": "transcript",
+     "label": "Transcript",
+     "means": "the call's transcript, once it is in"
+    },
+    {
+     "name": "introduces",
+     "label": "Introduces",
+     "means": "on an introduction call, the mentee or candidate being introduced to the other side; a prep that has it carries Stokes"
+    }
+   ],
+   "layout": {
+    "schema": "brain-item-layout/1",
+    "about": "The call page's default layout (/call?prep=, the prep drawn for the call): its blocks in the order the page draws them. `lead`, `before` and `rest` are groups of the prep's own sections, placed by where the prep file puts them (above Decide before, before the questions, after them). The head (and, once the call has ended, the transcript) runs across the page; under it the main column and the side column (`side: true`, the live box, your notes and the questions by default, 0.137.0; the live box 0.140.0), each in this order. The transcript is drawn under the head once the call has ended, wherever it sits here. A person's own layout is viewer/layouts/kinds/<member>/prep.json, edited on /anatomy under Arrange a card.",
+    "blocks": [
+     {
+      "block": "head",
+      "name": "The call's head: its name, when, join and the prep as a document",
+      "side": false,
+      "keep": true
+     },
+     {
+      "block": "lead",
+      "name": "What the prep puts first, above Decide before (the brief)",
+      "side": false
+     },
+     {
+      "block": "decide",
+      "name": "Decide before, and the close",
+      "side": false
+     },
+     {
+      "block": "show",
+      "name": "To show: what you might put on screen in this call",
+      "side": false
+     },
+     {
+      "block": "stoke",
+      "name": "Stokes: the connections to point out on an introduction call",
+      "side": false
+     },
+     {
+      "block": "people",
+      "name": "On the call",
+      "side": false
+     },
+     {
+      "block": "intro",
+      "name": "The prep's opening lines",
+      "side": false
+     },
+     {
+      "block": "due",
+      "name": "Due on this call",
+      "side": false
+     },
+     {
+      "block": "before",
+      "name": "The sections the prep puts before its questions",
+      "side": false
+     },
+     {
+      "block": "live",
+      "name": "The live box: what a session following the call hears, while it runs",
+      "side": true
+     },
+     {
+      "block": "notes",
+      "name": "Your notes",
+      "side": true
+     },
+     {
+      "block": "questions",
+      "name": "Questions",
+      "side": true,
+      "open": true
+     },
+     {
+      "block": "points",
+      "name": "Points per person",
+      "side": false
+     },
+     {
+      "block": "transcript",
+      "name": "The transcript (once the call has ended, under the head)",
+      "side": false
+     },
+     {
+      "block": "rest",
+      "name": "The rest of the prep",
+      "side": false
+     }
+    ]
+   }
+  },
+  "person": {
+   "name": "Person card",
+   "means": "One person in your world: who they are, how they relate to PF, where things stand with them, how to reach them, and what has happened, dated. One card per person, written from the calls, the emails and what they sent.",
+   "fits": "One card per person in the people folder. The People page opens it in the side panel; the call page, the thread, the preps and every task about the person point at it. Its older entries sit beside it in its own older-history file.",
+   "contract": "Four parts. The facets, at the top of the card, one home per current fact (the facet list says what each is). The front: the Where it stands line, Profile, Role & Relationship, and Contact (drawn from the facets, with the card's own lines for what is not a value). The back: Changes (written only when a fact changes), the undated history sections, and the dated entries of the last 90 days. The older history file: the dated entries more than 90 days old, newest first.",
+   "source": [
+    {
+     "path": "people/readme.md",
+     "at": "Card format v2 (2026-09-11)",
+     "words": "the card's front and back"
+    },
+    {
+     "path": "people/readme.md",
+     "at": "Facets: one home per fact (2026-11-25)",
+     "words": "where each fact lives and the command that changes it"
+    }
+   ],
+   "template": {
+    "how": "python skills/people-adapter/people.py --new <slug> \"<Name>\" --category <category> --stands \"<sentence>\"",
+    "words": "a new card in the card's format, its facts set one at a time after it; the card rule decides whether a person gets one"
+   },
+   "registry": {
+    "path": "people/facets.json",
+    "kind": "people-facets"
+   },
+   "folders": [
+    "people"
+   ],
+   "facets": [
+    {
+     "name": "name",
+     "label": "Name",
+     "means": "their full name as they use it"
+    },
+    {
+     "name": "pronouns",
+     "label": "Pronouns",
+     "means": "their pronouns, only from what they said or wrote themselves (an application, a signature, their words on a call); a non-binary person is noted here. Left out when they have not said; the card then uses their name."
+    },
+    {
+     "name": "blip",
+     "label": "Blip",
+     "means": "one or two sentences on who the person is to PF, written from the card's own Profile and Role & Relationship; shown when their name is hovered anywhere in the viewer, under their name in the side panel, and on the call page's people. Added 2026-12-03 on the owner's note during a client call: 'the blip is important and should be a facet of people cards anyways'"
+    },
+    {
+     "name": "category",
+     "label": "Relationship",
+     "means": "one of the categories: how they relate to PF"
+    },
+    {
+     "name": "status",
+     "label": "Where it stands",
+     "means": "a copy of the card's Where it stands line, for the tools that read only a card's facets; never written by hand, the adapter copies it"
+    },
+    {
+     "name": "org",
+     "label": "Organization",
+     "means": "the organization they belong to, as one short name (a design studio, a local college, a community center); the People page groups by it"
+    },
+    {
+     "name": "placed_at",
+     "label": "Placed at",
+     "means": "for a PF mentee placed inside a company: that company's short name, used instead of the organization because they work there with the company's people"
+    },
+    {
+     "name": "placed-since",
+     "label": "Placed since",
+     "means": "for a placed mentee: the day they started at the company in placed_at (the Monday of that week when only the week is known); the PF App's check-in start date is set from it"
+    },
+    {
+     "name": "location",
+     "label": "Location",
+     "means": "where they live and work from now, city and state or country. Written in one place: a move is one change, and the place before it is kept in Changes"
+    },
+    {
+     "name": "location-temporary",
+     "label": "Away at",
+     "means": "a place they are staying for a while, without moving there; never overwrites location"
+    },
+    {
+     "name": "location-until",
+     "label": "Away until",
+     "means": "the day the temporary stay ends; both are cleared once it has passed"
+    },
+    {
+     "name": "time-zone",
+     "label": "Time zone",
+     "means": "the time zone they keep, when it is not obvious from location"
+    },
+    {
+     "name": "email",
+     "label": "Email",
+     "means": "the address to write to them at"
+    },
+    {
+     "name": "phone",
+     "label": "Phone",
+     "means": "the number to call or text"
+    },
+    {
+     "name": "linkedin",
+     "label": "LinkedIn",
+     "means": "their LinkedIn page"
+    },
+    {
+     "name": "website",
+     "label": "Website",
+     "means": "their own or their company's website"
+    },
+    {
+     "name": "github",
+     "label": "GitHub",
+     "means": "their GitHub page"
+    },
+    {
+     "name": "orgs",
+     "label": "Organizations",
+     "means": "every organization they belong to or run"
+    },
+    {
+     "name": "skills",
+     "label": "Skills",
+     "means": "the skills they have, as short tags; what shows them is in the Profile and the dated entries"
+    },
+    {
+     "name": "contexts",
+     "label": "How you know them",
+     "means": "where and through whom you know them, as short tags (the first cohort, a partner organization, an event, a referral)"
+    },
+    {
+     "name": "career-arc",
+     "label": "Career arc",
+     "means": "the stages of their career in rough order, as short tags, mostly on mentor and partner cards"
+    },
+    {
+     "name": "first-met",
+     "label": "First met",
+     "means": "the day of the earliest known contact"
+    },
+    {
+     "name": "last-fold",
+     "label": "Newest entry",
+     "means": "the day of the newest dated entry on the card, kept up to date by the adapter"
+    },
+    {
+     "name": "links",
+     "label": "Files",
+     "means": "the files about them in the brain, by kind: application, profile, prep, transcripts, reports, discussed-in"
+    },
+    {
+     "name": "share-tier",
+     "label": "Sharing",
+     "means": "locked when nothing on the card may leave the brain; left out otherwise"
+    },
+    {
+     "name": "needs",
+     "label": "Needs",
+     "means": "what this person is looking for: income, help, bookings, talent, clients"
+    },
+    {
+     "name": "offers",
+     "label": "Offers",
+     "means": "what this person can give: skills for hire, network, capacity, expertise"
+    },
+    {
+     "name": "pay",
+     "label": "Pay expected",
+     "means": "the pay they asked for or said they need, in their terms (business, not personal: it goes on the card)"
+    },
+    {
+     "name": "hours",
+     "label": "Hours",
+     "means": "the time they can give: full time, part time, hours a week, and from when"
+    },
+    {
+     "name": "work-authorization",
+     "label": "Work authorization",
+     "means": "where they may work and under what, as they said it (citizen, visa, OPT)"
+    }
+   ],
+   "sections": [
+    {
+     "name": "Profile",
+     "place": "front",
+     "means": "the résumé view: who they are apart from PF, their work now and before, schooling, skills, what they are building, what they want and offer"
+    },
+    {
+     "name": "Role & Relationship",
+     "place": "front",
+     "means": "how they relate to PF and to the owner"
+    },
+    {
+     "name": "What they are building",
+     "place": "front",
+     "means": "one line on their current work, on a card without a Profile"
+    },
+    {
+     "name": "Contact",
+     "place": "front",
+     "means": "how to reach them beyond the facets: prefers text, through an assistant, an office address"
+    },
+    {
+     "name": "Changes",
+     "place": "details",
+     "means": "the dated list of facet changes, written only by `people.py --set` and `--sync`, newest last: `- YYYY-MM-DD · <facet>: <old> → <new>` and an optional ` · <why>`. It sits after the front and before the History. It is the location history, the status history of the facets and nothing else."
+    },
+    {
+     "name": "History",
+     "place": "back",
+     "means": "the dated entries of the last 90 days and the undated history sections (Flags, Pipeline, Background, Key Notes); the older ones are in people/history/<slug>-history.md"
+    }
+   ],
+   "layout": {
+    "schema": "brain-item-layout/1",
+    "about": "The open person card's default layout: its blocks in the order the People page draws them, each on, and a fold open or closed. `sections:front` stands for the front sections people/facets.json lists, other than the Profile and Contact, each as `section:<name>`. A person's own layout is viewer/layouts/kinds/<member>/person.json, edited on /anatomy; its view `layouts.side` is how the card reads in the side panel (0.141.0); the server reads it tolerantly (an unknown block dropped, a new one added where the default has it).",
+    "blocks": [
+     {
+      "block": "name",
+      "keep": true
+     },
+     {
+      "block": "blip"
+     },
+     {
+      "block": "threads"
+     },
+     {
+      "block": "stands"
+     },
+     {
+      "block": "section:Profile"
+     },
+     {
+      "block": "liveprep",
+      "open": true
+     },
+     {
+      "block": "preps",
+      "open": false
+     },
+     {
+      "block": "open"
+     },
+     {
+      "block": "circle"
+     },
+     {
+      "block": "facts"
+     },
+     {
+      "block": "sections:front",
+      "open": true
+     },
+     {
+      "block": "contact",
+      "open": true
+     },
+     {
+      "block": "details",
+      "open": false
+     },
+     {
+      "block": "ask",
+      "open": false
+     },
+     {
+      "block": "history",
+      "open": false
+     }
+    ]
+   },
+   "layouts": {
+    "side": {
+     "schema": "brain-item-layout/1",
+     "name": "In the side panel",
+     "about": "The person card as it reads in the side panel, opened by a press on a person's name anywhere but the People page (0.141.0, 2026-12-03, the owner: \"if someone is reading in the side viewer, it should be formatted specifically for the side viewer view\"). The People page keeps the full card. A person's own arrangement is viewer/layouts/kinds/<member>/person-side.json, edited on /anatomy under Arrange a card; a block off here starts off and can be turned on there.",
+     "blocks": [
+      {
+       "block": "name",
+       "keep": true
+      },
+      {
+       "block": "blip"
+      },
+      {
+       "block": "full",
+       "keep": true,
+       "name": "Open the full card"
+      },
+      {
+       "block": "stands"
+      },
+      {
+       "block": "section:Profile"
+      },
+      {
+       "block": "sections:front",
+       "open": true
+      },
+      {
+       "block": "facts"
+      },
+      {
+       "block": "contact",
+       "open": false
+      },
+      {
+       "block": "threads"
+      },
+      {
+       "block": "details",
+       "open": false,
+       "on": false
+      },
+      {
+       "block": "history",
+       "open": false,
+       "on": false
+      }
+     ]
+    }
+   }
+  }
+ },
+ "pages": {
+  "/projects": {
+   "id": "page",
+   "name": "The Projects page",
+   "sel": "body",
+   "means": "Every project's list on one page. Picking a project with its chip makes it that project's page. Press any outlined piece to go inside it.",
+   "kids": [
+    {
+     "id": "bar",
+     "name": "The bar",
+     "sel": "header.bar",
+     "means": "The top of every page: the way around the viewer.",
+     "parts": [
+      {
+       "sel": "header.bar button.back",
+       "term": "Back",
+       "means": "Goes to the page you came from."
+      },
+      {
+       "sel": "header.bar img.mark",
+       "term": "The sun",
+       "means": "The viewer's mark."
+      },
+      {
+       "sel": "header.bar h1",
+       "term": "The page's name",
+       "means": "Projects."
+      },
+      {
+       "sel": "header.bar .day",
+       "term": "The day",
+       "means": "Today's date, so you know which day the page shows."
+      },
+      {
+       "sel": "header.bar form.filesearch",
+       "term": "Search",
+       "means": "Finds threads, tasks and questions, people and files."
+      },
+      {
+       "sel": "header.bar button.showall",
+       "term": "Live or everything",
+       "means": "The page opens showing only what is live. Pressed, it shows what is folded away too."
+      },
+      {
+       "sel": "nav.panels",
+       "term": "The menu",
+       "means": "Every page of the viewer, in the order of a day: your day, the work, the people, the tools."
+      },
+      {
+       "sel": "nav.panels .navcount",
+       "term": "A count",
+       "means": "How many items wait there. On today: the questions and tasks waiting on you."
+      },
+      {
+       "sel": "nav.panels a.on",
+       "term": "This page",
+       "means": "Where you are, marked in the menu."
+      },
+      {
+       "sel": "details.navmore",
+       "term": "More",
+       "means": "The pages used less often: what was sent to you, what is shared, what's new."
+      },
+      {
+       "sel": "header.bar button.help",
+       "term": "Help",
+       "means": "Opens this page's help: what each part is for."
+      }
+     ]
+    },
+    {
+     "id": "chips",
+     "name": "The project chips",
+     "sel": "#filters",
+     "means": "One chip for each project that has a list of its own. Picking one turns this page into that project's page.",
+     "parts": [
+      {
+       "sel": "#filters button",
+       "term": "Everything",
+       "means": "Every project's items at once."
+      },
+      {
+       "sel": "#filters button.on",
+       "term": "The picked project",
+       "means": "The chip that is picked: Everything, or one project. What the page shows below is its list."
+      },
+      {
+       "sel": "#filters button.on .n",
+       "term": "Its count",
+       "means": "How many items are open on its list."
+      },
+      {
+       "sel": "#filters button:not(.on):not(:first-child)",
+       "term": "Another project",
+       "means": "Another project's list; press it to switch."
+      }
+     ]
+    },
+    {
+     "id": "tidy",
+     "name": "The tidy-up",
+     "sel": "#outbox",
+     "means": "Keeps the list honest: settled items closed, and every press you made today undoable.",
+     "parts": [
+      {
+       "sel": "#outbox .ob-check button",
+       "term": "Clear what's settled",
+       "means": "Reads each of your open items against the brain and closes or rewrites the ones already settled."
+      },
+      {
+       "sel": "#outbox .ob-say",
+       "term": "The last check",
+       "means": "What the last tidy-up did: how many it closed, rewrote and left."
+      },
+      {
+       "sel": "#outbox .ob-undo button",
+       "term": "Today's presses",
+       "means": "Every press you made today, each one undoable."
+      }
+     ]
+    },
+    {
+     "id": "chat",
+     "name": "Chat about this project",
+     "sel": ".ledgerline",
+     "means": "A conversation with Claude that starts from this project's list.",
+     "parts": [
+      {
+       "sel": ".ledgerline a.btn",
+       "term": "Chat about this project",
+       "means": "Opens the conversation, with the project's list already in it."
+      }
+     ]
+    },
+    {
+     "id": "waiting",
+     "name": "Waiting on you",
+     "sel": "section.blk.hero",
+     "means": "The questions put to you and your late tasks, the ones holding up other work first.",
+     "kids": [
+      {
+       "id": "q124",
+       "name": "A question",
+       "sel": "section.blk.hero li.tc.is-q",
+       "means": "A decision put to you: the task card every page draws, here a row of the project's list, its state mark a circle.",
+       "type": "question",
+       "parts": [
+        {
+         "sel": "section.blk.hero li.tc.is-q .idtag",
+         "term": "Its id",
+         "means": "Its number on the list. The dots show the file it lives in."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q .t",
+         "term": "Its words",
+         "means": "The ask first, written so you can answer it cold."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q .idref",
+         "term": "A named task",
+         "means": "A task its words mention, drawn as a press that opens it."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q .rel.frees",
+         "term": "What it frees",
+         "means": "The work waiting on this answer, each a press that opens it. That task is blocked by this question."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q > .smark",
+         "term": "Its state",
+         "means": "Open. The circle fills once it is answered."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q .tc-files .filelink",
+         "term": "Its files",
+         "means": "A file it points at, named by its title. A press opens it beside the page."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q .worklink",
+         "term": "Workspace",
+         "means": "Opens the item with its brief, files, people and thread on one page."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q .press",
+         "term": "Its choices",
+         "means": "The question's options, one press each."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q form.qbox",
+         "term": "The answer box",
+         "means": "Your own words instead of a press. They become its answer. Attach puts a picture on it."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q > .when",
+         "term": "Its day",
+         "means": "Since when it holds up other work, or the day it is due."
+        }
+       ]
+      },
+      {
+       "id": "question",
+       "name": "Another question",
+       "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q",
+       "means": "A second question waiting on you, the same kind of card. Its parts show only what it has: its people, a due day that has passed, who asked.",
+       "type": "question",
+       "parts": [
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q .idtag",
+         "term": "Its id",
+         "means": "Its number on the list. The dots show the file it lives in."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q .t",
+         "term": "Its words",
+         "means": "The ask first, written so you can answer it cold. A task named in them is a press that opens it."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q .rel.frees",
+         "term": "What it frees",
+         "means": "The work waiting on this answer. That task is blocked by this question."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q > .smark",
+         "term": "Its state",
+         "means": "Open. The circle fills once it is answered."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q .badge.person",
+         "term": "Its people",
+         "means": "The people it is about. Each opens their card."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q > .when.late",
+         "term": "Late",
+         "means": "Its due day has passed."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q .worklink",
+         "term": "Workspace",
+         "means": "Opens the item with its brief, files, people and thread on one page."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q .press",
+         "term": "Its choices",
+         "means": "The question's options, one press each."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q form.qbox",
+         "term": "The answer box",
+         "means": "Your own words instead of a press. They become its answer."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-q ~ li.tc.is-q .prov",
+         "term": "Who asked",
+         "means": "The check or session that filed it."
+        }
+       ]
+      },
+      {
+       "id": "task",
+       "name": "A task",
+       "sel": "section.blk.hero li.tc.is-t",
+       "means": "One thing to do, owned by one person: the task card every page draws, here a row of the project's list with a box to tick. A task here is due today or late, or holds up other work; a press on its words opens the rest of its parts.",
+       "type": "task",
+       "parts": [
+        {
+         "sel": "section.blk.hero li.tc.is-t .idtag",
+         "term": "Its id",
+         "means": "Its number on the list. The dots show the file it lives in."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t > input[data-tcdone]",
+         "term": "The box",
+         "means": "Ticked, the task is done and closed on its list. Unticked on a done task, it is open again."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .t",
+         "term": "Its words",
+         "means": "What to do, the ask first. Pressed, the row opens."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .t .gl",
+         "term": "A defined word",
+         "means": "A word the viewer defines. Hovered, it shows its meaning."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .rel.frees",
+         "term": "What it frees",
+         "means": "The work waiting on this task, each a press that opens it."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .badge.person",
+         "term": "Its people",
+         "means": "The people it is about. Each opens their card."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .tc-files .filelink",
+         "term": "A file",
+         "means": "A file it lives in or points at, named by its title. A press opens it beside the page."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t > .when",
+         "term": "Its day",
+         "means": "Since when it holds up other work, or the day it is owed by, red once it has passed."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .press",
+         "term": "Its presses",
+         "means": "Hold for a few days, not today, a day you pick, reply and share. They show once its words are pressed."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t form.replyrow",
+         "term": "Reply",
+         "means": "Your words on it. The item stays open. Attach puts a picture on it."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .keep",
+         "term": "Its note",
+         "means": "One line to keep in mind while doing it."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .reply",
+         "term": "Your replies",
+         "means": "What you said on it before, and what Claude answered."
+        },
+        {
+         "sel": "section.blk.hero li.tc.is-t .prov",
+         "term": "Who found it",
+         "means": "The session, transcript or check that filed it."
+        }
+       ]
+      },
+      {
+       "id": "fold1",
+       "name": "The fold",
+       "sel": "section.blk.hero > details.fold",
+       "means": "The rest of the list, closed until you open it.",
+       "parts": [
+        {
+         "sel": "section.blk.hero > details.fold > summary",
+         "term": "The rest, folded",
+         "means": "The other items waiting on you, in the same order; its count says how many."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "questions",
+     "name": "Questions",
+     "sel": "section.blk:not(.hero):not([data-linked])",
+     "means": "Open questions that hold nothing up.",
+     "kids": [
+      {
+       "id": "question2",
+       "name": "A question",
+       "sel": "section.blk:not(.hero):not([data-linked]) li.tc.is-q",
+       "means": "The same card as a question waiting on you, holding nothing up.",
+       "type": "question",
+       "parts": [
+        {
+         "sel": "section.blk:not(.hero):not([data-linked]) li.tc.is-q .t",
+         "term": "Its words",
+         "means": "The ask first."
+        },
+        {
+         "sel": "section.blk:not(.hero):not([data-linked]) li.tc.is-q .tc-files .filelink",
+         "term": "Its document",
+         "means": "The file the question is about, named by its title."
+        },
+        {
+         "sel": "section.blk:not(.hero):not([data-linked]) li.tc.is-q > .when.late",
+         "term": "Late",
+         "means": "Its due day has passed."
+        },
+        {
+         "sel": "section.blk:not(.hero):not([data-linked]) li.tc.is-q .press",
+         "term": "Its choices",
+         "means": "One press each."
+        },
+        {
+         "sel": "section.blk:not(.hero):not([data-linked]) li.tc.is-q form.qbox",
+         "term": "The answer box",
+         "means": "Your own words instead of a press."
+        }
+       ]
+      },
+      {
+       "id": "fold2",
+       "name": "The fold",
+       "sel": "section.blk:not(.hero):not([data-linked]) > details.fold",
+       "means": "The rest of the questions, closed until you open it.",
+       "parts": [
+        {
+         "sel": "section.blk:not(.hero):not([data-linked]) > details.fold > summary",
+         "term": "The rest, folded",
+         "means": "The other open questions; its count says how many."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rest",
+     "name": "The rest",
+     "sel": "section.blk:has(form.addline)",
+     "means": "Everything else on the list, folded by whose work it is, and the box that adds to it.",
+     "kids": [
+      {
+       "id": "yours",
+       "name": "Your other tasks",
+       "sel": ".rest details.fold",
+       "means": "One fold per owner. Yours is open here; Claude's, each person's and what was done this week sit closed below it.",
+       "parts": [
+        {
+         "sel": ".rest details.fold > summary",
+         "term": "Whose work",
+         "means": "The owner, and how many of their items are open."
+        },
+        {
+         "sel": ".rest details.fold li.tc",
+         "term": "A task",
+         "means": "One of your tasks that is not late: the same row as a task waiting on you, closed."
+        },
+        {
+         "sel": ".rest details.fold li.tc > .when",
+         "term": "Its due day",
+         "means": "The day it is owed by."
+        }
+       ]
+      },
+      {
+       "id": "others",
+       "name": "The other owners",
+       "sel": ".rest details.fold",
+       "means": "The folds after the first: Claude's work, each person's work, and what was done this week, each a fold of its own.",
+       "idx": 1,
+       "parts": [
+        {
+         "term": "Whose work",
+         "sel": ".rest details.fold > summary",
+         "means": "Whose work the fold holds, and how many of their items are open."
+        }
+       ]
+      },
+      {
+       "id": "add",
+       "name": "Add",
+       "sel": "form.addline",
+       "means": "A new task or question, straight onto this project's list.",
+       "parts": [
+        {
+         "sel": "form.addline .mode",
+         "term": "Task or question",
+         "means": "Which kind of item the box adds."
+        },
+        {
+         "sel": "form.addline input",
+         "term": "Its words",
+         "means": "What the new item says."
+        },
+        {
+         "sel": "form.addline button.primary",
+         "term": "Add",
+         "means": "Files it on the list picked beside the box."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "brain",
+     "name": "Every part of the brain",
+     "sel": "#holons",
+     "means": "The project registry: every folder and file the brain treats as one unit of work, nested as it nests.",
+     "kids": [
+      {
+       "id": "row",
+       "name": "A holon row",
+       "sel": "details.hrow.d0",
+       "means": "One row of the registry: a project or a part of the brain, opened to show what it holds.",
+       "type": "project",
+       "parts": [
+        {
+         "sel": "details.hrow.d0 .nm",
+         "term": "Its name",
+         "means": "What it is called."
+        },
+        {
+         "sel": "details.hrow.d0 .badge.type",
+         "term": "Its type",
+         "means": "Which kind of holon it is: family, canonical domain, index, mirror, state file."
+        },
+        {
+         "sel": "details.hrow.d0 .m a",
+         "term": "Its list",
+         "means": "The list it owns, when it has one; it opens on this page."
+        },
+        {
+         "sel": "details.hrow.d0 p.what",
+         "term": "What it holds",
+         "means": "One line on what is in it."
+        },
+        {
+         "sel": "details.hrow.d0 table tr",
+         "term": "Where",
+         "means": "Its folder, and its readme."
+        },
+        {
+         "sel": "details.hrow.d0 table tr:not(:first-child)",
+         "term": "Its other facts",
+         "means": "Its rules, runbook and status file when it has them, and who it is shared with when it is shared."
+        }
+       ]
+      },
+      {
+       "id": "inside",
+       "name": "A part inside it",
+       "sel": "details.hrow.d1",
+       "means": "A part that sits inside the row above it, drawn indented: a file or folder that belongs to that project.",
+       "type": "project",
+       "parts": [
+        {
+         "sel": "details.hrow.d1 .nm",
+         "term": "Its name",
+         "means": "What it is called."
+        },
+        {
+         "sel": "details.hrow.d1 .badge.type",
+         "term": "Its type",
+         "means": "Which kind of part it is: a canonical domain is the one file that holds the current truth on its subject."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "/thread": {
+   "id": "page",
+   "name": "A Thread page",
+   "sel": "body",
+   "type": "thread",
+   "means": "One page per piece of work: everything about one subject in one place. The main column is the work; the right-hand column is what surrounds it. Press any outlined piece to go inside it.",
+   "kids": [
+    {
+     "id": "bar",
+     "name": "The bar",
+     "sel": "header.bar",
+     "means": "The top of every page: the way around the viewer.",
+     "parts": [
+      {
+       "sel": "header.bar button.back",
+       "term": "Back",
+       "means": "Goes to the page you came from."
+      },
+      {
+       "sel": "header.bar img.mark",
+       "term": "The sun",
+       "means": "The viewer's mark."
+      },
+      {
+       "sel": "header.bar h1",
+       "term": "The page's name",
+       "means": "Thread."
+      },
+      {
+       "sel": "header.bar .day",
+       "term": "The day",
+       "means": "Today's date."
+      },
+      {
+       "sel": "header.bar form.filesearch",
+       "term": "Search",
+       "means": "Finds threads, tasks and questions, people and files."
+      },
+      {
+       "sel": "nav.panels",
+       "term": "The menu",
+       "means": "Every page of the viewer, in the order of a day."
+      },
+      {
+       "sel": "nav.panels a.on",
+       "term": "This page's place",
+       "means": "Threads, marked in the menu."
+      },
+      {
+       "sel": "header.bar button.help",
+       "term": "Help",
+       "means": "Opens this page's help."
+      }
+     ]
+    },
+    {
+     "id": "head",
+     "name": "The thread's head",
+     "sel": ".thead",
+     "means": "The thread's name, where it belongs, and who it is shared with.",
+     "parts": [
+      {
+       "sel": ".thead nav.crumbs a.back",
+       "term": "Every thread",
+       "means": "Back to the list of every thread."
+      },
+      {
+       "sel": ".thead h2",
+       "term": "Its name",
+       "means": "The thread's subject."
+      },
+      {
+       "sel": ".thead .meta",
+       "term": "Where it belongs",
+       "means": "Its project, and the day it last changed."
+      },
+      {
+       "sel": ".thead .sharebtn",
+       "term": "Share",
+       "means": "Puts the whole thread in front of the person you share with."
+      }
+     ]
+    },
+    {
+     "id": "questions",
+     "name": "Questions",
+     "sel": "#questions",
+     "means": "The questions on this thread, yours first, then the soonest due, then the newest.",
+     "kids": [
+      {
+       "id": "q",
+       "name": "A question",
+       "sel": "#questions li.tc",
+       "means": "A decision put to you, from the project's list, shown on the thread it belongs to.",
+       "type": "question",
+       "parts": [
+        {
+         "sel": "#questions li.tc .idtag",
+         "term": "Its id",
+         "means": "Its number on its list. The dots show the file it lives in."
+        },
+        {
+         "sel": "#questions li.tc > .n",
+         "term": "Its place",
+         "means": "Its place in this list."
+        },
+        {
+         "sel": "#questions li.tc .t",
+         "term": "Its words",
+         "means": "The ask first, written so you can answer it cold."
+        },
+        {
+         "sel": "#questions li.tc .t .gl",
+         "term": "A defined word",
+         "means": "A word the viewer defines. Hovered, it shows its meaning."
+        },
+        {
+         "sel": "#questions li.tc .t a.idpress",
+         "term": "A named task",
+         "means": "A task its words mention: a press that opens it here."
+        },
+        {
+         "sel": "#questions li.tc .rel.frees",
+         "term": "What it frees",
+         "means": "The task waiting on this answer: a press that opens it."
+        },
+        {
+         "sel": "#questions li.tc .m .badge",
+         "term": "Its project",
+         "means": "The list it lives on."
+        },
+        {
+         "sel": "#questions li.tc .tc-files a.wslink",
+         "term": "Its thread",
+         "means": "This thread, the one it belongs to."
+        },
+        {
+         "sel": "#questions li.tc .m a.worklink",
+         "term": "Workspace",
+         "means": "Opens the item with its brief, files and people."
+        },
+        {
+         "sel": "#questions li.tc .press",
+         "term": "Its choices",
+         "means": "The question's options, one press each."
+        },
+        {
+         "sel": "#questions li.tc form.qbox",
+         "term": "The answer box",
+         "means": "Your own words instead of a press. They become its answer."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "now",
+     "name": "In progress",
+     "sel": "#nowband",
+     "means": "What is being worked on in this thread right now, and what comes after it.",
+     "parts": [
+      {
+       "sel": "#nowband p.kicker",
+       "term": "In progress",
+       "means": "The thread's now: one thing at a time."
+      },
+      {
+       "sel": "#nowband h3.nowname",
+       "term": "What it is",
+       "means": "The name of what is being worked on."
+      },
+      {
+       "sel": "#nowband p.nowline",
+       "term": "Why it matters",
+       "means": "One line on why it comes first."
+      },
+      {
+       "sel": "#nowband .nowpress a",
+       "term": "Open",
+       "means": "Opens the file or the item being worked on."
+      },
+      {
+       "sel": "#nowband p.nownext",
+       "term": "Next on it",
+       "means": "What comes after it."
+      }
+     ]
+    },
+    {
+     "id": "stands",
+     "name": "Where it stands",
+     "sel": "section.stands",
+     "means": "The state of the thread today: the one section of the thread's own file that this page draws in full.",
+     "parts": [
+      {
+       "sel": "section.stands h3",
+       "term": "Its heading and date",
+       "means": "The day the state was last written."
+      },
+      {
+       "sel": "section.stands article.md",
+       "term": "The state",
+       "means": "In the thread's own words: what is true now, and what is next."
+      },
+      {
+       "sel": "section.stands p.foot",
+       "term": "Open it in the Reader",
+       "means": "The whole thread file, every section of it."
+      }
+     ]
+    },
+    {
+     "id": "reply",
+     "name": "Reply about this thread",
+     "sel": "section.threadreply",
+     "means": "Your words on the thread as a whole. They reach the session with your next answers.",
+     "parts": [
+      {
+       "sel": "section.threadreply textarea",
+       "term": "The box",
+       "means": "What you want to say about the thread."
+      },
+      {
+       "sel": "section.threadreply button",
+       "term": "Reply",
+       "means": "Sends it."
+      }
+     ]
+    },
+    {
+     "id": "map",
+     "name": "How it connects",
+     "sel": "section.mapcard",
+     "means": "How this thread relates to others: what feeds it, what it feeds, what sits beside it.",
+     "parts": [
+      {
+       "sel": "section.mapcard text.mp-here",
+       "term": "This thread",
+       "means": "This thread, in the middle."
+      },
+      {
+       "sel": "section.mapcard text.mp-name",
+       "term": "A connected thread",
+       "means": "Another thread; a press opens it."
+      },
+      {
+       "sel": "section.mapcard text.mp-kind",
+       "term": "How it connects",
+       "means": "Feeds this, fed by this, or beside it."
+      },
+      {
+       "sel": "section.mapcard text.mp-say",
+       "term": "What it brings",
+       "means": "One line on what passes between the two."
+      }
+     ]
+    },
+    {
+     "id": "docs",
+     "name": "Documents",
+     "sel": "section.card:has(ul.docs)",
+     "means": "The documents the thread reads to stay right, the newest first.",
+     "parts": [
+      {
+       "sel": "ul.docs li",
+       "term": "A document",
+       "means": "A file the thread depends on; a press opens it."
+      },
+      {
+       "sel": "ul.docs li .d",
+       "term": "Its date",
+       "means": "The day it last changed."
+      }
+     ]
+    },
+    {
+     "id": "needs",
+     "name": "What needs you",
+     "sel": "section.todo-card:not(#questions)",
+     "means": "Everything else open on this thread, grouped by whose it is.",
+     "parts": [
+      {
+       "term": "Whose they are",
+       "sel": "section.todo-card:not(#questions) p.glabel",
+       "means": "Each group starts with whose tasks follow: yours first, then Claude's, then everyone else's."
+      }
+     ],
+     "kids": [
+      {
+       "id": "mine",
+       "name": "A task",
+       "sel": "section.todo-card:not(#questions) li.tc",
+       "means": "One thing to do, gathered here because it names this thread, its people or its words. Yours come first.",
+       "type": "task",
+       "parts": [
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .idtag",
+         "term": "Its id",
+         "means": "Its number on its list."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .t",
+         "term": "Its words",
+         "means": "What to do, the ask first."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .t a.idpress",
+         "term": "A named task",
+         "means": "Another task its words mention, drawn struck through once it is closed."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .m > span.who",
+         "term": "Its owner",
+         "means": "Whose it is: for you, for Claude, or for a person."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .m > span.badge:nth-child(3):not(.held)",
+         "term": "Its due day",
+         "means": "The day it is owed by."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .m .badge.person",
+         "term": "Its people",
+         "means": "The people it is about. Each opens their card."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .m a.worklink",
+         "term": "Workspace",
+         "means": "Opens the item with its brief, files and people."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .tc-files .filelink",
+         "term": "A file it needs",
+         "means": "A file the task links. A press opens it beside the page, a PDF too."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .keep",
+         "term": "Its note",
+         "means": "One line to keep in mind."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .press .done",
+         "term": "Done",
+         "means": "Closes it on its list."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .press button[data-hold]",
+         "term": "Hold",
+         "means": "Puts it down for a few days."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .press button[data-qnote]",
+         "term": "Reply",
+         "means": "Your words on it; it stays open."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc .sharebtn",
+         "term": "Share",
+         "means": "Puts this one task in front of the person you share with."
+        }
+       ]
+      },
+      {
+       "id": "claudes",
+       "name": "A task with steps",
+       "sel": "section.todo-card:not(#questions) li.tc:has(.stepsbox)",
+       "means": "A task whose steps are what finishes it, each with its own tick.",
+       "type": "task",
+       "parts": [
+        {
+         "sel": "section.todo-card:not(#questions) li.tc:has(.stepsbox) .rel",
+         "term": "Waiting on",
+         "means": "The question or task it waits on: a press that opens it."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc:has(.stepsbox) .stepsbox",
+         "term": "Its steps",
+         "means": "What finishes it, each with its own tick."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc:has(.stepsbox) .stepsbox .sc",
+         "term": "How many ticked",
+         "means": "How many of its steps are ticked."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc:has(.stepsbox) li.step.hasgo",
+         "term": "A step with a link",
+         "means": "A step whose words name the place that makes it true."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc:has(.stepsbox) .stepgo",
+         "term": "Open",
+         "means": "Goes to that place."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc:has(.stepsbox) .keep.folded",
+         "term": "Its note, folded",
+         "means": "Its note, folded to its first line; more opens the rest."
+        },
+        {
+         "sel": "section.todo-card:not(#questions) li.tc:has(.stepsbox) .reply",
+         "term": "Replies",
+         "means": "What you said on it and what Claude answered."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "nextcall",
+     "name": "Next call",
+     "sel": "[data-part=\"nextcall\"], .side > section.card:first-child:not([data-part])",
+     "means": "The next call with this thread's people, with its prep, once one is on the calendar.",
+     "parts": [
+      {
+       "sel": ".side > section.card p.line",
+       "term": "None yet",
+       "means": "No call with the thread's people is on the calendar yet."
+      }
+     ]
+    },
+    {
+     "id": "progress",
+     "name": "Progress",
+     "sel": "section.card.progress",
+     "means": "What happened on this thread and what comes next, newest first.",
+     "parts": [
+      {
+       "sel": "section.card.progress p.phead",
+       "term": "Done",
+       "means": "What was finished, answered, decided or learned."
+      },
+      {
+       "sel": "section.card.progress div.prow.done",
+       "term": "A done row",
+       "means": "The day, and what was finished."
+      },
+      {
+       "sel": "section.card.progress p.phead",
+       "idx": 1,
+       "term": "Next",
+       "means": "What comes next."
+      },
+      {
+       "sel": "section.card.progress div.prow.next",
+       "term": "A next row",
+       "means": "Whose it is, and what it is."
+      }
+     ]
+    },
+    {
+     "id": "checklist",
+     "name": "Tasks needed for completion",
+     "sel": "section.card.checklist",
+     "means": "What must be true before this thread is done: one task's steps, each linking to what makes it true.",
+     "type": "task",
+     "parts": [
+      {
+       "sel": "section.card.checklist h3",
+       "term": "Its heading",
+       "means": "Opens the task the list belongs to."
+      },
+      {
+       "sel": "section.card.checklist .sc",
+       "term": "How many ticked",
+       "means": "The count of steps done."
+      },
+      {
+       "sel": "section.card.checklist li.step",
+       "term": "A step",
+       "means": "One thing that must be true."
+      },
+      {
+       "sel": "section.card.checklist li.step input",
+       "term": "Its box",
+       "means": "A tick writes it on the list."
+      },
+      {
+       "sel": "section.card.checklist li.step label a",
+       "term": "Its link",
+       "means": "The thread, task or file that makes it true."
+      },
+      {
+       "sel": "section.card.checklist .stepgo",
+       "term": "Open",
+       "means": "Goes there."
+      }
+     ]
+    },
+    {
+     "id": "people",
+     "name": "People",
+     "sel": "[data-part=\"people\"], .side > section.card:last-child:not([data-part])",
+     "means": "The people this thread gathers, each with where things stand with them.",
+     "parts": [
+      {
+       "term": "A person",
+       "sel": ".side > section.card:last-child .ws-pp",
+       "means": "Someone the thread names: a press opens their card, and under the name is where things stand with them."
+      },
+      {
+       "term": "No one named",
+       "sel": ".side > section.card:last-child p.none",
+       "means": "Shown when the thread names no one."
+      }
+     ]
+    }
+   ]
+  },
+  "/search": {
+   "id": "page",
+   "name": "The Search page",
+   "sel": "body",
+   "means": "One box for your whole brain or one part of it: the last time you asked about it first, then everything that has your words, and beside it what means the same. Press any outlined piece to go inside it.",
+   "kids": [
+    {
+     "id": "bar",
+     "name": "The bar",
+     "sel": "header.bar",
+     "means": "The top of every page: the way around the viewer. Here the header's own search box steps aside, because this page's box is the search.",
+     "parts": [
+      {
+       "sel": "header.bar button.back",
+       "term": "Back",
+       "means": "Goes to the page you came from."
+      },
+      {
+       "sel": "header.bar h1",
+       "term": "The page's name",
+       "means": "Search."
+      },
+      {
+       "sel": "nav.panels a.on",
+       "term": "This page",
+       "means": "search, marked in the menu, beside replies."
+      },
+      {
+       "sel": "header.bar button.help",
+       "term": "Help",
+       "means": "Opens this page's help."
+      }
+     ]
+    },
+    {
+     "id": "band",
+     "name": "The box",
+     "sel": "#band",
+     "means": "The one thing on the page: what you are looking for, and where to look.",
+     "parts": [
+      {
+       "sel": "#q",
+       "term": "The box",
+       "means": "Type it the way you would say it; every word is looked for, and the results come as you type."
+      },
+      {
+       "sel": "#area",
+       "term": "In",
+       "means": "Where to look: everywhere, what you asked Claude, a kind of thing, calls, one project or one thread. Read from the one list of what the search reaches, so a new part of the brain shows up here by itself."
+      },
+      {
+       "sel": "#sum",
+       "term": "The count",
+       "means": "How many things have your words, and how many of them are in what you asked."
+      }
+     ]
+    },
+    {
+     "id": "asked",
+     "name": "The last time you asked",
+     "sel": "#asked",
+     "means": "What you asked Claude about it before, with Claude's answer, as the first result.",
+     "parts": [
+      {
+       "sel": "#asked .ahead .kicker",
+       "term": "What you did",
+       "means": "Asked, answered, or wrote about it, and when."
+      },
+      {
+       "sel": "#asked li.tc",
+       "term": "The card",
+       "means": "The task or question, the same card as everywhere, with your words and Claude's reply and its presses."
+      },
+      {
+       "sel": "#asked li.wr",
+       "term": "What you wrote",
+       "means": "A notepad note, a dropped file or a reply on a thread, with what came back."
+      },
+      {
+       "sel": "#askedMore",
+       "term": "Other times",
+       "means": "The other times you asked or Claude answered with these words, folded."
+      }
+     ]
+    },
+    {
+     "id": "words",
+     "name": "The results by words",
+     "sel": "#words",
+     "means": "Everything that has every word you typed, in groups: threads, tasks and questions, people, chats and files.",
+     "parts": [
+      {
+       "sel": "#words .ghead",
+       "term": "A group",
+       "means": "Its kind, how many there are, and show all, which looks in that kind only."
+      },
+      {
+       "sel": "#words li.tc",
+       "term": "A task or a question",
+       "means": "Its card in its list option: answer, reply or tick it here."
+      },
+      {
+       "sel": "#words .fsrow",
+       "term": "A row",
+       "means": "A thread, a person or a chat opens its page; a file opens beside the page."
+      }
+     ]
+    },
+    {
+     "id": "meaning",
+     "name": "By meaning",
+     "sel": "#meaning",
+     "means": "What says the same thing in other words, a few seconds after you stop typing: only what your words missed.",
+     "parts": [
+      {
+       "sel": "#meaning > summary",
+       "term": "Its line",
+       "means": "Still looking, how many more it found, or why it is not here."
+      },
+      {
+       "sel": "#meaningBody .fsrow",
+       "term": "A row",
+       "means": "A file, a thread or a card that means what you typed."
+      }
+     ]
+    }
+   ]
+  },
+  "/call": {
+   "id": "page",
+   "name": "The call page",
+   "sel": "body",
+   "type": "prep",
+   "means": "One call on one page, for while you are on it: the call, its people, and its prep drawn section by section. Press a section to see what it is for and how it gets filled.",
+   "fill": {
+    "by": "Four steps in turn. The night before, a skeleton is written from the calendar and the cards; that evening Claude fills it with /call-prep; the morning recap fills any still empty and adds what came in overnight; after the call, the transcript writes the answers under the questions.",
+    "when": "A skeleton for every call in the next four days; the fill the same evening; today's calls again in the morning.",
+    "from": "The calendar, the people cards, the subject files the call carries, the transcripts and emails since the last call, and the PF App's action items.",
+    "how": [
+     {
+      "path": "skills/call-prep/call-prep-format.md",
+      "at": "The model in one paragraph",
+      "words": "the format every prep follows"
+     },
+     {
+      "path": "skills/call-prep/call-prep-command.md",
+      "at": "Reading the arguments",
+      "words": "the /call-prep instructions"
+     },
+     {
+      "path": "skills/call-prep/auto_prep.py",
+      "at": "",
+      "words": "the skeleton writer"
+     },
+     {
+      "path": "skills/night-agent/night-agent-skill.md",
+      "at": "The calendar step (every scheduled run)",
+      "words": "the evening fill"
+     }
+    ]
+   },
+   "kids": [
+    {
+     "id": "bar",
+     "name": "The bar",
+     "sel": "header.bar",
+     "means": "The top of every page: the way around the viewer.",
+     "parts": [
+      {
+       "sel": "header.bar button.back",
+       "term": "Back",
+       "means": "Goes to the page you came from."
+      },
+      {
+       "sel": "header.bar img.mark",
+       "term": "The sun",
+       "means": "The viewer's mark."
+      },
+      {
+       "sel": "header.bar h1",
+       "term": "The page's name",
+       "means": "The call."
+      },
+      {
+       "sel": "nav.panels",
+       "term": "The menu",
+       "means": "Every page of the viewer, in the order of a day."
+      },
+      {
+       "sel": "header.bar button.help",
+       "term": "Help",
+       "means": "Opens this page's help, and from it these pieces."
+      }
+     ]
+    },
+    {
+     "id": "head",
+     "name": "The call's head",
+     "sel": ".ch",
+     "means": "Which call this is, when, and the presses to join it.",
+     "fill": {
+      "by": "The page, as it opens.",
+      "from": "The calendar file the morning recap writes, matched to this prep by its day and its people.",
+      "how": [
+       {
+        "path": "CLAUDE.md",
+        "at": "SECTION 5B: CROSS-COMPUTER SESSION RECAP PROTOCOL (Apr 8, 2026)",
+        "words": "the morning recap, step 7"
+       }
+      ]
+     },
+     "parts": [
+      {
+       "sel": ".ch h2",
+       "term": "The call",
+       "means": "Its name on the invite."
+      },
+      {
+       "sel": ".ch .when",
+       "term": "When",
+       "means": "How far off it is, then the day and the time."
+      },
+      {
+       "sel": ".ch a.press.go",
+       "term": "Join the call",
+       "means": "The meeting link from the invite."
+      },
+      {
+       "sel": ".ch .r",
+       "term": "The other presses",
+       "means": "The invite in the calendar, the prep as a document, and back to Today."
+      }
+     ]
+    },
+    {
+     "id": "live",
+     "name": "The live box",
+     "sel": "section.psec[data-sec='live']",
+     "means": "While a Claude session follows the call, what it hears worth your attention, newest first, each labeled: a stoke to point out, a question to ask now, a follow-up someone owes, or a flag where what was said differs from the record. Each shows the line it came from and why. A press on a kind shows only that kind. After the call it stays as what came up live; with no session following, there is none.",
+     "fill": {
+      "by": "A Claude session following the meeting through the meetings connector, started when you say stoke this call (/stoke); it writes only through live.py.",
+      "when": "Every few seconds while the call runs.",
+      "from": "The meeting's live transcript, read against the prep and the cards.",
+      "how": [
+       {
+        "path": "skills/call-stoke/call-stoke-skill.md",
+        "at": "Stoking a call: the live box",
+        "words": "how the session follows the call"
+       },
+       {
+        "path": "skills/call-stoke/live.py",
+        "words": "the one writer of the live file"
+       },
+       {
+        "path": "skills/brain-viewer/live-box.js",
+        "words": "the box, drawn the same on the call page and on Today"
+       }
+      ]
+     },
+     "parts": [
+      {
+       "sel": ".lbox .lb-kinds",
+       "term": "The kinds",
+       "means": "How many of each kind came up; press one to show only it."
+      },
+      {
+       "sel": ".lbox .lb-item",
+       "term": "One item",
+       "means": "Its kind, who it is for, when, the words, why, and the line it came from."
+      }
+     ]
+    },
+    {
+     "id": "decide",
+     "name": "Decide before, and the close",
+     "sel": "section.psec[data-sec='decide']",
+     "means": "What to settle among PF before the other side joins, the one ask of the call, and the next step to agree before hanging up.",
+     "fill": {
+      "by": "Claude, with /call-prep: this is judgment, so the skeleton leaves it empty.",
+      "when": "The evening before, or the morning of a call that day. It is not rewritten in the last hour unless you ask.",
+      "from": "The subject files the call carries, every card on the call, and the documents they name, such as the pricing file.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "1. `## Decide before, and the close`",
+        "words": "the rule for this section"
+       },
+       {
+        "path": "skills/call-prep/call-prep-command.md",
+        "at": "What is read before writing",
+        "words": "what /call-prep reads first"
+       },
+       {
+        "path": "skills/call-prep/call-prep-command.md",
+        "at": "The sections it writes",
+        "words": "what /call-prep writes in each section"
+       }
+      ]
+     }
+    },
+    {
+     "id": "show",
+     "name": "To show",
+     "sel": "section.psec[data-sec='show']",
+     "means": "What you might put on screen in this call: the documents made for these people or their company, and the tutorial videos when the call is about what the brain or the viewer does. Each press opens the file beside the page. A prep with nothing to show has none.",
+     "fill": {
+      "by": "Claude, with /call-prep, from the list of what could be shown; a new prep starts with the same list.",
+      "when": "When the prep is written, and again whenever it is filled.",
+      "from": "The documents the call's threads and the prep's Context name that are made for showing to these people, and the tutorial videos; never anything internal.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "1d. `## To show` (a call where the owner may put something on screen; added 2026-11-30)",
+        "words": "the rule for this section"
+       },
+       {
+        "path": "skills/call-prep/auto_prep.py",
+        "words": "the list of what could be shown"
+       }
+      ]
+     }
+    },
+    {
+     "id": "stoke",
+     "name": "Stokes",
+     "sel": "section.psec[data-sec='stoke']",
+     "means": "On an introduction call, the connections you can point out between the person PF introduces and the people meeting them: what one side has that the other needs and may not see, where they line up, and the one question that gets them onto it. Each is tied to something on record. A call that introduces nobody has none.",
+     "fill": {
+      "by": "Claude, with /call-prep; the skeleton names who is introduced (the prep's introduces facet) and leaves the heading for it.",
+      "when": "With the rest of the prep, the evening before or the morning of the call.",
+      "from": "The introduced person's card, application and interview, and the other side's cards, emails, documents and first calls.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "1e. `## Stokes` (an introduction call the owner attends; added 2026-12-02)",
+        "words": "the rule for this section"
+       },
+       {
+        "path": "skills/call-prep/call-prep-command.md",
+        "at": "The sections it writes",
+        "words": "what /call-prep writes"
+       },
+       {
+        "path": "skills/call-prep/auto_prep.py",
+        "words": "the skeleton that marks an introduction call"
+       }
+      ]
+     }
+    },
+    {
+     "id": "people",
+     "name": "On the call",
+     "sel": "section.psec[data-sec='people']",
+     "means": "Everyone on the invite but you, each with their blip: who they are to PF, in a sentence or two. A press on a person opens their card in the side panel; someone with no card is drawn dashed.",
+     "fill": {
+      "by": "The page, as it opens.",
+      "from": "The invite's names matched to the people cards, and each card's latest Where it stands line."
+     },
+     "parts": [
+      {
+       "sel": "a.pc",
+       "term": "A person",
+       "means": "Their card's name, role and where things stand; press to open the card."
+      },
+      {
+       "sel": ".pc.nocard",
+       "term": "No card yet",
+       "means": "On the invite, with no people card in the brain."
+      }
+     ]
+    },
+    {
+     "id": "who",
+     "name": "The brief",
+     "sel": "section.psec[data-sec='who']",
+     "means": "One or two paragraphs at the top of every prep. On an interview or a first call: who they are, what they run or built, what has happened with PF so far, and every document they have sent. On an ongoing call: what the call is, everyone on it with their part, and what has gone on since the last one. Older preps call it Who they are.",
+     "fill": {
+      "by": "Claude, with /call-prep. The skeleton puts the heading in on every call.",
+      "when": "With the rest of the prep; a call within the hour gets it in the chat reply first.",
+      "from": "The cards of everyone on the call and their company's, the emails and what the team forwarded, the reports of the calls since the last one, and the files they sent.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "1a. `## The brief` (EVERY prep, the first section",
+        "words": "the rule for this section"
+       },
+       {
+        "path": "skills/call-prep/call-prep-command.md",
+        "at": "The sections it writes",
+        "words": "what /call-prep writes in each section"
+       }
+      ]
+     }
+    },
+    {
+     "id": "runsheet",
+     "name": "The run-sheet",
+     "sel": "section.psec[data-sec='runsheet']",
+     "means": "On a working call (a setup, a walkthrough), the steps in order: who does each, the exact command or words, and how each is known done.",
+     "fill": {
+      "by": "Claude, with /call-prep, only on a call that does a piece of work together.",
+      "from": "The walkthrough or setup file the call is for.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "1b. `## The run-sheet` (a call that does something, not only decides; added 2026-10-07)",
+        "words": "the rule for this section"
+       }
+      ]
+     }
+    },
+    {
+     "id": "updates",
+     "name": "Updates to share",
+     "sel": "section.psec[data-sec='updates']",
+     "means": "What you tell the people on this call that they do not know yet, one line each, only what they may hear.",
+     "fill": {
+      "by": "Claude, with /call-prep the evening before; the morning recap adds what landed after that.",
+      "when": "The evening before, then again on the morning of the call.",
+      "from": "The transcripts and reports of calls they were not on since this group's last call, the inbox, and the answers and decisions in the subject files.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "1c. `## Updates to share` (every prep; added 2026-10-23)",
+        "words": "the rule for this section"
+       },
+       {
+        "path": "CLAUDE.md",
+        "at": "SECTION 5B: CROSS-COMPUTER SESSION RECAP PROTOCOL (Apr 8, 2026)",
+        "words": "the morning recap, step 7"
+       }
+      ]
+     }
+    },
+    {
+     "id": "questions",
+     "name": "Questions",
+     "sel": "section.psec[data-sec='questions']",
+     "means": "The questions for this call, grouped by subject, each addressed to one person. The must ones lead each group; a ticked one sinks.",
+     "fill": {
+      "by": "The skeleton copies each subject file's open questions, up to five per subject; Claude with /call-prep chooses which this call takes and rewrites each to one plain question.",
+      "from": "The Open questions of each subject file the call carries. Each line keeps its question's hidden number, so its answer finds its way back.",
+      "after": "A tick here marks the line asked in the prep file. When the transcript comes in, the subject pass writes the answer under the line and in the subject file.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "2. `## Questions`",
+        "words": "the rule for this section"
+       },
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "Question rules (the translation problem)",
+        "words": "how a question is worded"
+       },
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "After the call: the subject pass (Stage 5b, v3)",
+        "words": "how the answers come back"
+       },
+       {
+        "path": "skills/call-prep/subject_pass.py",
+        "at": "",
+        "words": "the tool that writes them back"
+       }
+      ]
+     },
+     "kids": [
+      {
+       "id": "question",
+       "name": "A question",
+       "sel": ".qgroup li",
+       "means": "One question to one person; the box marks it asked.",
+       "parts": [
+        {
+         "sel": "input",
+         "term": "The box",
+         "means": "Ticked, the line is marked asked in the prep file."
+        },
+        {
+         "sel": "label",
+         "term": "The question",
+         "means": "Who it is for, then the question, answerable in a sentence or a number."
+        },
+        {
+         "sel": ".must",
+         "term": "Must",
+         "means": "Asked whatever else the call runs out of time for."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "points",
+     "name": "Points per person",
+     "sel": "section.psec[data-sec='points']",
+     "means": "For each person, one to four lines to hold while they talk: what they want, what not to say, what they owe and are owed.",
+     "fill": {
+      "by": "The skeleton starts it from each card; Claude with /call-prep writes it as instructions. A mentee's lines also ask for a copy of what they built.",
+      "from": "Each card's flags and key notes, and what the subject files learned.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "3. `## Points per person`",
+        "words": "the rule for this section"
+       },
+       {
+        "path": "skills/call-prep/call-prep-command.md",
+        "at": "The sections it writes",
+        "words": "what /call-prep writes in each section"
+       }
+      ]
+     }
+    },
+    {
+     "id": "notes",
+     "name": "Your notes",
+     "sel": "section.psec[data-sec='notes']",
+     "means": "Your notes for this call, saved into the prep when you click away.",
+     "fill": {
+      "by": "You.",
+      "after": "A notes file dropped with the transcript is filed here as written, and the report of the call links the prep.",
+      "how": [
+       {
+        "path": "skills/call-prep/call-prep-format.md",
+        "at": "4. `## Your notes`",
+        "words": "the rule for this section"
+       }
+      ]
+     }
+    },
+    {
+     "id": "transcript",
+     "name": "The transcript",
+     "sel": "div.tx[data-tx]",
+     "means": "After the call: drop its transcript here, or it comes in from the meeting notes, and the import chain reads it in.",
+     "fill": {
+      "by": "You, or the transcript pull; then the import chain.",
+      "after": "The chain writes the answers under the questions, folds what changed into the cards and subject files, and marks the prep held.",
+      "how": [
+       {
+        "path": "skills/import-checkup/import-checkup-skill.md",
+        "at": "Stage 5b — The subject pass (main thread + one sub-agent per subject; v3 from 2026-09-21)",
+        "words": "the subject pass"
+       }
+      ]
+     }
+    },
+    {
+     "id": "rest",
+     "name": "The rest of the prep",
+     "sel": "section.psec[data-sec='rest']",
+     "means": "What is behind the prep, kept below the call: what happened since the last call and where everything comes from.",
+     "kids": [
+      {
+       "id": "since",
+       "name": "Since last time",
+       "sel": ".psec[data-sec='since']",
+       "means": "What was answered and decided since the last call with these people, by date, and what each side owes.",
+       "fill": {
+        "by": "Claude, with /call-prep.",
+        "from": "The subject files' answers and decisions, the newest transcript with everyone on it, and the PF App's action items for each person.",
+        "how": [
+         {
+          "path": "skills/call-prep/call-prep-format.md",
+          "at": "5. `## Since last time` *(closed)*",
+          "words": "the rule for this section"
+         },
+         {
+          "path": "skills/call-prep/call-prep-command.md",
+          "at": "What is read before writing",
+          "words": "what /call-prep reads first"
+         }
+        ]
+       }
+      },
+      {
+       "id": "context",
+       "name": "Context",
+       "sel": ".psec[data-sec='context']",
+       "means": "One line per person with their card, the subject files and documents the prep was built from, the previous prep, your tasks for this call, and any read that is Claude's own.",
+       "fill": {
+        "by": "Claude, with /call-prep.",
+        "from": "The cards, the subject files, the governing documents, the previous prep and your ledger items for the people on the call.",
+        "how": [
+         {
+          "path": "skills/call-prep/call-prep-format.md",
+          "at": "6. `## Context` *(closed)*",
+          "words": "the rule for this section"
+         },
+         {
+          "path": "skills/call-prep/call-prep-command.md",
+          "at": "What is read before writing",
+          "words": "what /call-prep reads first"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "/people": {
+   "id": "page",
+   "name": "The People page",
+   "sel": "body",
+   "means": "The people your week is made of: this week's calls with each prep, who you talk to weekly, and everyone else by relationship. Press a name to open their card; press the open card to see its parts.",
+   "kids": [
+    {
+     "id": "bar",
+     "name": "The bar",
+     "sel": "header.bar",
+     "means": "The top of every page: the way around the viewer.",
+     "parts": [
+      {
+       "sel": "header.bar button.back",
+       "term": "Back",
+       "means": "Goes to the page you came from."
+      },
+      {
+       "sel": "header.bar img.mark",
+       "term": "The sun",
+       "means": "The viewer's mark."
+      },
+      {
+       "sel": "header.bar h1",
+       "term": "The page's name",
+       "means": "People."
+      },
+      {
+       "sel": "nav.panels",
+       "term": "The menu",
+       "means": "Every page of the viewer, in the order of a day."
+      },
+      {
+       "sel": "header.bar button.help",
+       "term": "Help",
+       "means": "Opens this page's help, and from it these pieces."
+      }
+     ]
+    },
+    {
+     "id": "week",
+     "name": "This week's calls",
+     "sel": "section.pweek",
+     "means": "Each call of the week with the people on it, the join press, and its prep with the prep's state.",
+     "fill": {
+      "by": "The page, from the calendar files the morning recap and the viewer write.",
+      "how": [
+       {
+        "path": "CLAUDE.md",
+        "at": "SECTION 5B: CROSS-COMPUTER SESSION RECAP PROTOCOL (Apr 8, 2026)",
+        "words": "the morning recap, step 7"
+       }
+      ]
+     }
+    },
+    {
+     "id": "weekly",
+     "name": "Who you talk to weekly",
+     "sel": "section.pweekly",
+     "means": "The people on a call with you in two of the last four weeks: a dot for each week, where it stands, the first thing open for you, and the next call.",
+     "fill": {
+      "by": "The page, from the transcripts and the calls already over this month."
+     }
+    },
+    {
+     "id": "groups",
+     "name": "Everyone else",
+     "sel": "section.pfolds",
+     "means": "The other cards in folds by how they relate to PF (mentees and placements, mentors, partners, candidates, leads, family, everyone else), then the standing call threads.",
+     "fill": {
+      "by": "The page, from each card's category, org and placed_at facets.",
+      "how": [
+       {
+        "path": "people/readme.md",
+        "at": "Facets: one home per fact (2026-11-25)",
+        "words": "where each fact lives, and the one command that changes it"
+       }
+      ]
+     }
+    },
+    {
+     "id": "card",
+     "name": "The open card",
+     "sel": "aside.drawer",
+     "type": "person",
+     "means": "A person's card, opened in the side panel: who they are and where things stand first, the next call's prep under that, then what is open for you, how to reach them, and the history folded away. Its parts come in the order its layout gives, arranged on the Anatomy page.",
+     "fill": {
+      "by": "The transcript intake folds each call into the card; a lead or an interviewee gets a card before the first call; the people adapter changes one fact at a time. The page draws it as it opens.",
+      "when": "After every call with them, when an email or a document of theirs comes in, and when a fact about them changes.",
+      "from": "The card file, the facet registry, the preps on file, the ledgers' open items carrying them, and the transcripts that name them.",
+      "how": [
+       {
+        "path": "people/readme.md",
+        "at": "Card format v2 (2026-09-11)",
+        "words": "the card's format, front and back"
+       },
+       {
+        "path": "people/readme.md",
+        "at": "Facets: one home per fact (2026-11-25)",
+        "words": "where each fact lives, and the one command that changes it"
+       },
+       {
+        "path": "skills/people-adapter/people.py",
+        "at": "",
+        "words": "the people adapter: it sets a fact, clears a stay that has ended, moves old history out, and lists the facets"
+       },
+       {
+        "path": "skills/ferryman/transcript-intake-runbook.md",
+        "at": "",
+        "words": "the transcript intake, whose step 3 folds a call into the card"
+       }
+      ]
+     },
+     "kids": [
+      {
+       "id": "name",
+       "name": "Name",
+       "sel": "[data-part=\"name\"]",
+       "means": "Their name, and their pronouns beside it when they have said what they are.",
+       "parts": [
+        {
+         "sel": ".pron",
+         "term": "Pronouns",
+         "means": "From the pronouns facet, only from what they said or wrote; a card without it uses their name."
+        }
+       ],
+       "fill": {
+        "by": "The name facet and the pronouns facet.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Facets: one home per fact (2026-11-25)",
+          "words": "where each fact lives, and the one command that changes it"
+         }
+        ]
+       }
+      },
+      {
+       "id": "blip",
+       "name": "Blip",
+       "sel": "[data-part=\"blip\"]",
+       "means": "One or two sentences on who the person is to PF. The same words show when their name is hovered anywhere in the viewer, and on the call page's people.",
+       "fill": {
+        "by": "Claude, from the card's own Profile and Role & Relationship, with the people adapter (--set <slug> blip); rewritten by the fold that changes who they are to PF.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Facets: one home per fact (2026-11-25)",
+          "words": "where each fact lives, and the one command that changes it"
+         }
+        ]
+       }
+      },
+      {
+       "id": "threads",
+       "name": "Threads",
+       "sel": "[data-part=\"threads\"]",
+       "means": "The threads (subject files) that name them, each one press to its page.",
+       "fill": {
+        "by": "The page, from the subject files whose people include the card."
+       }
+      },
+      {
+       "id": "stands",
+       "name": "Where it stands",
+       "sel": "[data-part=\"stands\"]",
+       "means": "One or two sentences on where things are with this person today, with the day of the fact. The card's only status.",
+       "fill": {
+        "by": "Rewritten in place by the fold that changes where they stand, or by the people adapter when their status is set.",
+        "when": "Whenever where they stand changes; stale after 30 days, or when a newer status entry is on the card.",
+        "from": "The card's own dated entries: every clause traces to a line already on the card.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Card format v2 (2026-09-11)",
+          "words": "the card's format, front and back"
+         },
+         {
+          "path": "skills/people-adapter/people.py",
+          "at": "",
+          "words": "the people adapter: it sets a fact, clears a stay that has ended, moves old history out, and lists the facets"
+         }
+        ]
+       }
+      },
+      {
+       "id": "section:Profile",
+       "name": "Profile",
+       "sel": "[data-part=\"section:Profile\"]",
+       "means": "The résumé view: who they are apart from PF, their work now and before, schooling, skills, what they are building, what they want and offer.",
+       "fill": {
+        "by": "Claude, from what the brain holds about them; the fold that learns a new fact updates its line in the same edit.",
+        "from": "Their application and onboarding profile, the transcripts and their reports, and what they sent.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Card format v2 (2026-09-11)",
+          "words": "the card's format, front and back"
+         }
+        ]
+       }
+      },
+      {
+       "id": "liveprep",
+       "name": "The next call's prep",
+       "sel": "[data-part=\"liveprep\"]",
+       "means": "The prep for the next call with them, open, so it is on screen before the call.",
+       "fill": {
+        "by": "The prep's own steps: the skeleton, /call-prep and the morning recap.",
+        "how": [
+         {
+          "path": "skills/call-prep/call-prep-format.md",
+          "at": "The model in one paragraph",
+          "words": "the format every prep follows"
+         }
+        ]
+       }
+      },
+      {
+       "id": "preps",
+       "name": "Call preps",
+       "sel": "[data-part=\"preps\"]",
+       "means": "Every prep written for a call with them, newest first, and the press to start a new one."
+      },
+      {
+       "id": "open",
+       "name": "Open for you",
+       "sel": "[data-part=\"open\"]",
+       "means": "The open questions and your open tasks on any list that concern them, each as its task card.",
+       "fill": {
+        "by": "The page, from every item on a list that names this person.",
+        "how": [
+         {
+          "path": "skills/brain-tasks/readme.md",
+          "at": "",
+          "words": "how an item carries the people it concerns"
+         }
+        ]
+       }
+      },
+      {
+       "id": "circle",
+       "name": "Their circle",
+       "sel": "[data-part=\"circle\"]",
+       "means": "The opportunities they are on, and the people and companies reachable through them, when the brain keeps a circle.",
+       "fill": {
+        "by": "The page, from the circle files, after the card is on screen."
+       }
+      },
+      {
+       "id": "facts",
+       "name": "Last contact and the next call",
+       "sel": "[data-part=\"facts\"]",
+       "means": "When you last spoke, how often the calls land, and the next call with a prep. Worked out each time the card opens, never typed on it.",
+       "fill": {
+        "by": "The page.",
+        "from": "The dated entries on the card, the transcripts that name them, and the preps on file."
+       }
+      },
+      {
+       "id": "section:Role & Relationship",
+       "name": "Role & Relationship",
+       "sel": "[data-part=\"section:Role & Relationship\"]",
+       "means": "How they relate to PF and to you: what they are to the work, and how you came to know them.",
+       "fill": {
+        "by": "The fold that learns it.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Card format v2 (2026-09-11)",
+          "words": "the card's format, front and back"
+         }
+        ]
+       }
+      },
+      {
+       "id": "section:What they are building",
+       "name": "What they are building",
+       "sel": "[data-part=\"section:What they are building\"]",
+       "means": "One line on their current work, on a card without a Profile.",
+       "fill": {
+        "by": "The fold that learns it.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Card format v2 (2026-09-11)",
+          "words": "the card's format, front and back"
+         }
+        ]
+       }
+      },
+      {
+       "id": "contact",
+       "name": "Contact",
+       "sel": "[data-part=\"contact\"]",
+       "means": "Where they are and how to reach them, from the facets, with the card's own lines under them for what is not a value (prefers text, through an assistant).",
+       "parts": [
+        {
+         "sel": "dl.cfacts",
+         "term": "The facets",
+         "means": "Location, a stay elsewhere and until when, time zone, email, phone, LinkedIn, website, GitHub. Each is written once, in the frontmatter."
+        },
+        {
+         "sel": "article.md",
+         "term": "The card's own lines",
+         "means": "How to reach them beyond the values."
+        }
+       ],
+       "fill": {
+        "by": "The people adapter changes one fact at a time and, for a move, adds the old place to the Changes list.",
+        "when": "When they move, travel for a while, or give a new address or number.",
+        "after": "A stay elsewhere clears itself once its until day has passed.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Facets: one home per fact (2026-11-25)",
+          "words": "where each fact lives, and the one command that changes it"
+         },
+         {
+          "path": "skills/people-adapter/people.py",
+          "at": "",
+          "words": "the people adapter: it sets a fact, clears a stay that has ended, moves old history out, and lists the facets"
+         },
+         {
+          "path": "people/facets.json",
+          "at": "",
+          "words": "the facet registry"
+         }
+        ]
+       }
+      },
+      {
+       "id": "details",
+       "name": "Details",
+       "sel": "[data-part=\"details\"]",
+       "means": "Closed by default: the facets agents use more than you read (organizations, skills, how you know them, needs and offers, pay, hours, the files about them) and the card's Changes list, newest first.",
+       "parts": [
+        {
+         "sel": "dl.dfacts",
+         "term": "The agent facets",
+         "means": "Each with its meaning on hover; the files open in the side panel."
+        },
+        {
+         "sel": "ul.changes",
+         "term": "Changes",
+         "means": "Each change of a fact, dated: the old value, the new one, and why. The location history is here."
+        }
+       ],
+       "fill": {
+        "by": "The people adapter writes the facts and the Changes lines; the fold that learns a fact calls it.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Facets: one home per fact (2026-11-25)",
+          "words": "where each fact lives, and the one command that changes it"
+         },
+         {
+          "path": "skills/people-adapter/people.py",
+          "at": "",
+          "words": "the people adapter: it sets a fact, clears a stay that has ended, moves old history out, and lists the facets"
+         },
+         {
+          "path": "people/facets.json",
+          "at": "",
+          "words": "the facet registry"
+         }
+        ]
+       }
+      },
+      {
+       "id": "ask",
+       "name": "Ask about them",
+       "sel": "[data-part=\"ask\"]",
+       "means": "A question about this person, filed on a project's list carrying them, so it comes back here."
+      },
+      {
+       "id": "history",
+       "name": "History",
+       "sel": "[data-part=\"history\"]",
+       "means": "The back of the card, folded: the dated entries of the last 90 days, the undated history sections, and a press for everything older.",
+       "parts": [
+        {
+         "sel": ".older",
+         "term": "Older history",
+         "means": "The dated entries more than 90 days old, kept word for word in the person's history file; read when pressed."
+        }
+       ],
+       "fill": {
+        "by": "Each call's fold adds a dated entry; entries more than 90 days old move to the person's older-history file, without personal details.",
+        "when": "A fold after each call; the move at rounds.",
+        "how": [
+         {
+          "path": "people/readme.md",
+          "at": "Card format v2 (2026-09-11)",
+          "words": "the card's format, front and back"
+         },
+         {
+          "path": "skills/people-adapter/people.py",
+          "at": "",
+          "words": "the people adapter: it sets a fact, clears a stay that has ended, moves old history out, and lists the facets"
+         },
+         {
+          "path": "skills/ferryman/transcript-intake-runbook.md",
+          "at": "",
+          "words": "the transcript intake, whose step 3 folds a call into the card"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "/anatomy": {
+   "id": "page",
+   "name": "The Anatomy's catalogue",
+   "sel": "body",
+   "means": "Every kind of thing the brain holds and what it is made of, read from the Anatomy file each time the page opens, and the pages that draw each kind.",
+   "fill": {
+    "by": "The page, from the Anatomy file; the check from the Anatomy tool.",
+    "when": "Each time the page opens.",
+    "from": "skills/brain-viewer/anatomy.json, the viewer's pages, and the readmes and registries each kind names.",
+    "how": [
+     {
+      "path": "skills/anatomy/anatomy.py",
+      "at": "",
+      "words": "the Anatomy tool: list, type, check, sync"
+     },
+     {
+      "path": "skills/anatomy/anatomy-skill.md",
+      "at": "",
+      "words": "how an agent writes or changes an entry"
+     }
+    ]
+   },
+   "kids": [
+    {
+     "id": "bar",
+     "name": "The bar",
+     "sel": "header.bar",
+     "means": "The top of every page: the way around the viewer.",
+     "parts": [
+      {
+       "sel": "header.bar button.back",
+       "term": "Back",
+       "means": "Goes to the page you came from."
+      },
+      {
+       "sel": "header.bar img.mark",
+       "term": "The sun",
+       "means": "The viewer's mark."
+      },
+      {
+       "sel": "header.bar h1",
+       "term": "The page's name",
+       "means": "Anatomy."
+      },
+      {
+       "sel": "nav.panels",
+       "term": "The menu",
+       "means": "Every page of the viewer, in the order of a day."
+      },
+      {
+       "sel": "header.bar button.help",
+       "term": "Help",
+       "means": "Opens this page's help, and from it these pieces."
+      }
+     ]
+    },
+    {
+     "id": "views",
+     "name": "Simple or detailed",
+     "sel": "#views",
+     "means": "Simple shows what each kind is and its parts; detailed adds what each part means, the contract, how to make one, how each piece is filled, and where an agent finds it all. The page remembers your choice."
+    },
+    {
+     "id": "sum",
+     "name": "The summary line",
+     "sel": ".sumline",
+     "means": "How many kinds and pages are written, and whether the check is clean: the Anatomy said the same as the readmes and registries it names."
+    },
+    {
+     "id": "arrange",
+     "name": "Arrange a card",
+     "sel": "details.arrange",
+     "means": "The order each kind with a layout is drawn in (the person card, the task, the question, the call prep, the thread): move a part up or down, hide it, set a fold to start open, move a thread's part to the other column. Beside it, the kind drawn on a real one from the brain as each change is saved. A kind's arrange its card press opens it at that kind.",
+     "kids": [
+      {
+       "id": "editor",
+       "name": "The editor",
+       "sel": "#aedit",
+       "means": "The kind's parts in the order they are drawn, each with its presses; a part the one in the preview has nothing for says none on this one."
+      },
+      {
+       "id": "preview",
+       "name": "The preview",
+       "sel": "#aprev",
+       "means": "A task or question drawn in place with the task card (its presses do nothing there); a person, a prep or a thread as its own page, shown small. Show it on picks another."
+      }
+     ],
+     "fill": {
+      "by": "You, on this page; each change saved at once as your own layout.",
+      "from": "The Anatomy's default layout of the kind, and yours in viewer/layouts/kinds/.",
+      "after": "Every page that draws the kind draws it in this order; back to the default deletes yours."
+     }
+    },
+    {
+     "id": "kinds",
+     "name": "Kinds of thing",
+     "sel": "section.kinds",
+     "means": "One card per kind of thing.",
+     "parts": [
+      {
+       "sel": "article.kind h3",
+       "term": "Its name",
+       "means": "The kind of thing."
+      },
+      {
+       "sel": "article.kind dl.kdl",
+       "term": "Where it lives and its parts",
+       "means": "Where it lives, its parts, the pages that draw it, and its format: the readme opens beside the page at its heading."
+      },
+      {
+       "sel": "article.kind dl.parts",
+       "term": "What each part means",
+       "means": "In the detailed view."
+      },
+      {
+       "sel": "article.kind .fillbox",
+       "term": "How it is filled",
+       "means": "In the detailed view: each piece on the page that draws it, who writes it, when, from what, and the instructions."
+      },
+      {
+       "sel": "article.kind .layoutbox",
+       "term": "its layout",
+       "means": "On a kind that has a layout, arrange its card: it opens Arrange a card at that kind, where its parts are moved, hidden or set to start open, and reset to default puts it back."
+      }
+     ],
+     "fill": {
+      "by": "Whoever adds or changes a kind in the Anatomy, by the Anatomy skill.",
+      "how": [
+       {
+        "path": "skills/anatomy/anatomy-skill.md",
+        "at": "",
+        "words": "how an agent writes or changes an entry"
+       }
+      ]
+     }
+    },
+    {
+     "id": "pages",
+     "name": "The pages",
+     "sel": "section.apages",
+     "means": "Each page with its pieces written, a press to open it, and the pages not written yet."
+    },
+    {
+     "id": "agents",
+     "name": "For agents",
+     "sel": "section.agents",
+     "means": "In the detailed view: the Anatomy file, the skill for writing an entry, and the commands that list it and check it."
+    }
+   ]
+  },
+  "/parts": {
+   "id": "page",
+   "name": "Parts of the brain",
+   "sel": "body",
+   "means": "The brain's parts, top down: the brain's own card, then each area and the parts in it, each one press from its page.",
+   "fill": {
+    "by": "The page, from the part cards through the parts tool.",
+    "when": "Each time the page opens.",
+    "from": "brain-parts/, one card per part, and the facets table in brain-parts/readme.md, read by skills/anatomy/parts.py.",
+    "how": [
+     {
+      "path": "brain-parts/readme.md",
+      "at": "The levels, and how a part is refined",
+      "words": "the four levels, the front and the back"
+     },
+     {
+      "path": "skills/anatomy/parts.py",
+      "at": "",
+      "words": "the parts tool: json, show, set, check"
+     }
+    ]
+   },
+   "kids": [
+    {
+     "id": "bar",
+     "name": "The bar",
+     "sel": "header.bar",
+     "means": "The top of every page: the way around the viewer.",
+     "parts": [
+      {
+       "sel": "header.bar h1",
+       "term": "The page's name",
+       "means": "Parts of the brain."
+      },
+      {
+       "sel": "nav.panels",
+       "term": "The menu",
+       "means": "Every page of the viewer. Parts of the brain is under more."
+      }
+     ]
+    },
+    {
+     "id": "find",
+     "name": "Find, order and report",
+     "sel": ".findrow",
+     "means": "Finds a part by its name, its purpose line or its area; orders the parts top down or by name; takes the list out as a file."
+    },
+    {
+     "id": "top",
+     "name": "The brain's own card",
+     "sel": ".plist .ptop",
+     "type": "brain-part",
+     "means": "The card of the brain as a whole, first, above its areas."
+    },
+    {
+     "id": "areas",
+     "name": "The areas",
+     "sel": ".plist details.lt-fold",
+     "type": "brain-part",
+     "means": "Each area of the brain, in the brain's own order, as a fold of its parts: each part's name and what it is for. A fold you close stays closed.",
+     "parts": [
+      {
+       "sel": ".plist .pfill",
+       "term": "How far a card is written",
+       "means": "One small mark per level, Purpose, Definition, Connections and Tool, filled as far as that level's facets are written on the card."
+      }
+     ]
+    },
+    {
+     "id": "views",
+     "name": "List or tree",
+     "sel": "#views",
+     "means": "Shows the parts as the list of areas and their rows, or as the tree that opens in place; the page opens the way it was last left."
+    },
+    {
+     "id": "tree",
+     "name": "The tree",
+     "sel": ".ptree",
+     "type": "brain-part",
+     "means": "The brain at the root, its areas, their parts, each part's four levels with their leads as the part's page draws them, and under Connections the pieces it receives from and hands on to; every node opens and closes in place, and what was open is kept for the next visit.",
+     "parts": [
+      {
+       "sel": ".ptree .tn-t",
+       "term": "A node's press",
+       "means": "Opens or closes the node in place; open all and close all, on hover, do the same for everything under it, never walking into a connected piece."
+      },
+      {
+       "sel": ".treerow .pmatlegend",
+       "term": "The colors",
+       "means": "The four materials a connected piece hands over, raw, extracted, refined and another part's output, and the two ways it travels."
+      },
+      {
+       "sel": ".ptree li.tn-piece",
+       "term": "A connected piece",
+       "means": "Another part, or a source outside the brain, with what passes to or from it, each thing in its material's color; a part opens in place into its own four levels."
+      }
+     ]
+    }
+   ]
+  },
+  "/part": {
+   "id": "page",
+   "name": "A part of the brain",
+   "sel": "body",
+   "means": "One part of the brain: its front, the quick view of its four levels, each a numbered piece of its own, and behind each level its back, the rest of that level's facets, opened in place with one press.",
+   "fill": {
+    "by": "The page, from the part cards through the parts tool.",
+    "when": "Each time the page opens.",
+    "from": "brain-parts/, one card per part, and the facets table in brain-parts/readme.md, read by skills/anatomy/parts.py.",
+    "how": [
+     {
+      "path": "brain-parts/readme.md",
+      "at": "The levels, and how a part is refined",
+      "words": "the four levels, the front and the back"
+     },
+     {
+      "path": "skills/anatomy/parts.py",
+      "at": "",
+      "words": "the parts tool: json, show, set, check"
+     }
+    ]
+   },
+   "kids": [
+    {
+     "id": "bar",
+     "name": "The bar",
+     "sel": "header.bar",
+     "means": "The top of every page: the way around the viewer.",
+     "parts": [
+      {
+       "sel": "header.bar h1",
+       "term": "The page's name",
+       "means": "Parts of the brain."
+      },
+      {
+       "sel": "nav.panels",
+       "term": "The menu",
+       "means": "Every page of the viewer. Parts of the brain is under more."
+      }
+     ]
+    },
+    {
+     "id": "back-to",
+     "name": "The way back",
+     "sel": "p.backto",
+     "means": "Back to parts of the brain, or to the page you came from."
+    },
+    {
+     "id": "card",
+     "name": "The part",
+     "sel": "article.partcard",
+     "type": "brain-part",
+     "means": "The part as its kind's layout draws it, the layout arranged on the Anatomy page.",
+     "parts": [
+      {
+       "sel": ".partcard .pplace",
+       "term": "Area and station",
+       "means": "The area of the brain it sits in, and its station on the frame."
+      },
+      {
+       "sel": ".partcard .pbacks",
+       "term": "Every back at once",
+       "means": "Opens the back of every level together, or closes them."
+      },
+      {
+       "sel": ".partcard section.igroup.plevel",
+       "term": "A level",
+       "means": "Purpose, Definition, Connections and Tool, numbered top down, each a piece of its own with its lead: what it is for, what makes it this part, what it takes in and hands on, and what it does today."
+      },
+      {
+       "sel": ".partcard details.igroup-fold",
+       "term": "The back of a level",
+       "means": "The rest of that level's facets, one press away under its lead, each facet a piece of its own."
+      },
+      {
+       "sel": ".partcard .pline",
+       "term": "A line",
+       "means": "One line of a facet as a piece of its own, with its address on the card: level, then line (2.3 is the third line of the definition)."
+      },
+      {
+       "sel": ".partcard section.pflow",
+       "term": "What comes in and what goes out",
+       "means": "The connections as a flow: what the part expects to receive and where from on one side, the part between, what it hands on and where to on the other."
+      },
+      {
+       "sel": ".partcard .isub",
+       "term": "A cluster",
+       "means": "The tool's facets in groups: where it lives, what it holds, how it is wired, counts and the catch, where it exists, how it has changed."
+      },
+      {
+       "sel": ".partcard .plevels",
+       "term": "One level's changes",
+       "means": "Shows only the changes made at one level; the same press again shows every change."
+      },
+      {
+       "sel": ".partcard section.ifolded",
+       "term": "The record",
+       "means": "Where the card's words came from, one quiet fold after the levels."
+      },
+      {
+       "sel": ".partcard .pfacet .filelink",
+       "term": "A file",
+       "means": "Opens beside the page."
+      },
+      {
+       "sel": ".partcard a.partlink",
+       "term": "Another part",
+       "means": "Opens that part's page."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "corners": [
+  {
+   "id": "done",
+   "name": "Done",
+   "sel": "#questlog",
+   "means": "The timeline of what was finished, newest first, in the top right corner of every page.",
+   "parts": [
+    {
+     "sel": "#questlog .qtab",
+     "term": "Done",
+     "means": "How many things were finished; pressed, it opens the timeline, each with what it built."
+    }
+   ]
+  },
+  {
+   "id": "notepad",
+   "name": "Notepad",
+   "sel": "#notepad",
+   "means": "A note written on any page lands in the brain, pictures and all.",
+   "parts": [
+    {
+     "sel": "#notepad .ntab",
+     "term": "Notepad",
+     "means": "Opens the note box."
+    }
+   ]
+  },
+  {
+   "id": "send",
+   "name": "Send answers",
+   "sel": ".obfab",
+   "means": "Your presses reach Claude when you press this, leave the viewer, or stop pressing for a few minutes.",
+   "parts": [
+    {
+     "sel": ".obfab .obpress",
+     "term": "Send answers",
+     "means": "Sends what you pressed now."
+    }
+   ]
+  }
+ ],
+ "_slots": {
+  "about": "Kept empty until a round fills them (the owner, 11/24: which part of the tree philosophy each part is called on for, better prompts for each part, and 'formulas' an agent runs that target named facets). The check accepts them on a kind and on a part, and the catalogue shows a kind's as later until they hold something.",
+  "tree": "on a kind or a part: the part of the tree frame it is called on for",
+  "calledFor": "on a kind or a part: what it is called into use for (a call, a match, a placement)",
+  "prompt": "on a kind or a part: the prompt that writes or reads it best (a path, the heading, its words)",
+  "formulas": "on a kind: recipes an agent runs that target named parts to make something new: [{name, parts, makes, how}]"
+ }
+}

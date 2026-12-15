@@ -1,0 +1,8 @@
+# token-allow.txt -- the files the nightly safety commit (safety_commit.py) lets through although a line in them has a
+# token shape. One file per line: a path glob from the brain root, then " | ", then why. A line with no reason is
+# ignored and named on stdout. Every file listed here is one where a REAL token would also pass, so list a file only
+# when its token-shaped text is a known fake or public by design, never a whole folder and never every test file.
+# Checked 2026-11-16: these two are the only known fakes that have the shape; the fake in release-gate.test.py and the
+# publishable key in skills/sharing/service.json do not trip the check and are not listed.
+skills/brain-viewer/battery.test.py | two made-up PF App tokens the battery test uses to check that a key-shaped value in a note is caught and refused
+skills/brain-viewer/backup-switch.test.py | a made-up GitHub token inside the test's stand-in remote address for an invented user (riley-example)
